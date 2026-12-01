@@ -4,21 +4,22 @@ require "set"
 
 module OKF
   class Bundle
-    # The §6.3 inventory, pure: every file under `references/` — handed in by
-    # the shell as +files+, because the reader models concepts and this model
-    # performs no disk access — with which concepts cite each one through the
-    # §6.2 path-valued fields (resource, sources[].resource, computation,
-    # executor.resource, attester.resource), plus the pointers into
-    # `references/` that resolve to nothing.
+    # The §6.3 inventory, pure: every file under a `references/` directory at
+    # any depth — handed in by the shell as +files+, because the reader models
+    # concepts and this model performs no disk access — with which concepts
+    # cite each one through the §6.2 path-valued fields (resource,
+    # sources[].resource, computation, executor.resource, attester.resource),
+    # plus the pointers into a `references/` that resolve to nothing.
     #
     # The bare-path trap is what the dangling list exists to surface: §6.2
-    # resolves a bare path relative to the concept, so `references/x` works
-    # from the bundle root and silently misses one directory down. When the
-    # missed spelling would have hit with a leading slash, the entry says so.
+    # resolves a bare path relative to the concept, so `references/x` from
+    # `metrics/` means `metrics/references/x` — right when that directory
+    # exists, a silent miss when the author meant the root's. When the missed
+    # spelling would have hit with a leading slash, the entry says so.
     #
-    # Scope is the folder, by design. §6.3 is "a naming convention, not a
-    # requirement", and a computation stored beside its concept is legal —
-    # and deliberately not this inventory's to list.
+    # Scope is the folders, by design. §6.3 is "a naming convention, not a
+    # requirement", and a computation stored beside its concept outside any
+    # `references/` is legal — and deliberately not this inventory's to list.
     class References
       def self.build(bundle, files:)
         new(bundle, files: files)
@@ -57,7 +58,7 @@ module OKF
 
             if @existing.include?(target)
               (cited[target] ||= []) << { id: concept.id, field: field }
-            elsif under_references?(target) || bare_references?(raw)
+            elsif under_references?(target)
               @dangling << dangling_row(concept, field, raw, target)
             end
           end
@@ -86,16 +87,11 @@ module OKF
         fields.reject { |_field, raw| OKF.blank?(raw) }
       end
 
+      # A path inside any references/ directory, at whatever depth. A bare
+      # `references/x` resolved from a subdirectory lands in that
+      # subdirectory's references/, so this one check also catches the trap.
       def under_references?(path)
-        path.to_s.start_with?("references/")
-      end
-
-      # The bare spelling of the trap: a raw that *names* references/ without
-      # the leading slash, which §6.2 resolves relative to the concept. From a
-      # subdirectory the resolved path leaves references/, so the target check
-      # above no longer sees it — the raw is what still does.
-      def bare_references?(raw)
-        raw.to_s.split("#", 2).first.to_s.start_with?("references/")
+        "/#{path}".include?("/references/")
       end
 
       def dangling_row(concept, field, raw, target)

@@ -155,11 +155,13 @@ module OKF
 
       private
 
-      # Bundle-relative paths of every file under references/, sorted. A glob
-      # on a directory that does not exist is simply empty — no references/ and
-      # an empty references/ are the same inventory.
+      # Bundle-relative paths of every file under a references/ directory at
+      # any depth, sorted — §6.3 names the subdirectory, not where it sits. A
+      # glob that matches nothing is simply empty — no references/ and an empty
+      # references/ are the same inventory. Hidden directories stay out, as
+      # they do for the reader.
       def reference_files
-        Dir.glob(File.join(@root, "references", "**", "*"))
+        Dir.glob(File.join(@root, "**", "references", "**", "*"))
            .select { |path| File.file?(path) }
            .map { |path| Pathname.new(path).relative_path_from(Pathname.new(@root)).to_s }
            .sort

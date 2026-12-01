@@ -50,6 +50,43 @@ module ByDir
       )
     end
 
+    test "a references/ directory below the root is inventoried too, and a bare path into it resolves" do
+      result = okf("references", fixture("references-nested"))
+
+      assert_equal 0, result.status
+      assert_match(/References — .* \(3 files\)/, result.out)
+      assert_match(
+        %r{computations/references/attesters/\n {4}revenue\.py {2}← computations/revenue \(sources\[0\]\.resource\)},
+        result.out
+      )
+      assert_match(%r{computations/references/notes/\n {4}scratch\.txt {2}\(unreferenced\)}, result.out)
+      assert_match(%r{^  references/attesters/\n {4}shared\.py {2}← computations/revenue \(sources\[1\]\.resource\)},
+        result.out)
+
+      dangling = json(okf("references", fixture("references-nested"), "--json")).fetch("dangling")
+      assert_equal(
+        [ { "id" => "computations/revenue", "field" => "sources[2].resource",
+            "raw" => "references/specs/missing.md",
+            "resolved" => "computations/references/specs/missing.md", "hint" => nil } ],
+        dangling,
+        "only the file never written dangles — the one beside its concept exists"
+      )
+    end
+
+    test "references/ directories two and three levels down, and one nested in the root's, are each listed once" do
+      data = json(okf("references", fixture("references-deep"), "--json"))
+      rows = data.fetch("references")
+
+      assert_equal [ "finance/quarterly/close/references/checklist.txt",
+                     "finance/quarterly/references/attesters/quarterly.py",
+                     "references/vendor/references/inner.txt" ], rows.map { |row| row.fetch("path") }
+      assert_equal [ [ { "id" => "finance/quarterly/report", "field" => "sources[1].resource" } ],
+                     [ { "id" => "finance/quarterly/report", "field" => "sources[0].resource" } ],
+                     [ { "id" => "finance/quarterly/report", "field" => "sources[2].resource" } ] ],
+        rows.map { |row| row.fetch("referenced_by") }
+      assert_equal [], data.fetch("dangling"), "every pointer lands in a references/ that exists"
+    end
+
     test "a dangling pointer is reported even when the bundle has no references/ tree at all" do
       result = okf("references", fixture("v0_2-uncurated"))
 

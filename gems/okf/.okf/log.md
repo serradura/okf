@@ -1,5 +1,13 @@
 # Update Log
 
+## 2026-12-01
+
+* **Fix**: the [references inventory](capabilities/read-views.md) reads a
+  `references/` directory at any depth. It globbed only the root's, so a nested
+  `computations/references/` was invisible, and a bare pointer resolving into it
+  (§6.2, relative to the concept) was reported missing while the file sat there.
+  §6.3 names the subdirectory without placing it; the root was never special.
+
 ## 2026-08-22
 
 * **The registry can now take a row out of another registry file, and the

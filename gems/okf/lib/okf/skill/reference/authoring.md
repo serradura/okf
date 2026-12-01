@@ -75,8 +75,10 @@ resolves from the bundle root wherever the concept sits, which is the same reaso
 [links](#links-are-untyped-on-purpose) prefer the absolute form. `lint` catches
 the `.md` cases (`broken_attestation_ref`, `broken_source`); a `.sql` or `.py`
 target is not a concept, so no lint check sees it — `okf references` is the
-surface that does: it lists the `references/` tree from disk with every pointer
-that misses, and names the leading-`/` fix when that is the miss.
+surface that does: it lists every `references/` directory from disk, nested ones
+included, with every pointer that misses, and names the leading-`/` fix when that
+is the miss. A bare path is right only when you mean a `references/` kept beside
+the concept.
 
 ### A frontmatter `id` renames the concept, not its home <!-- rule:okf-id-extension -->
 §2 defines the Concept ID as the file's path with `.md` removed, full stop.

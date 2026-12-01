@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **`okf references` sees a `references/` directory at any depth, not only at
+  the bundle root.** §6.3 names the subdirectory without placing it, but the
+  inventory globbed only `<root>/references/`. A bundle keeping
+  `computations/references/` got those files left out, and worse, a bare
+  `references/attesters/rev.py` from `computations/revenue.md` — which §6.2
+  resolves into that directory, where the file sat — was reported as dangling
+  with "which does not exist". The same fix reaches the MCP `references` tool,
+  which reads the same inventory.
+
 ## [2.2.0] - 2026-08-22
 
 ### Added
