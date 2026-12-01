@@ -21,12 +21,14 @@ module OKF
     # requirement", and a computation stored beside its concept outside any
     # `references/` is legal — and deliberately not this inventory's to list.
     class References
-      # +unlisted+ names files the shell found on disk under a references/ but
-      # keeps out of the inventory (reached through a directory link, or
-      # resolving outside the root): present, so a pointer to one is not
-      # dangling, and not the bundle's, so it is neither listed nor cited.
-      def self.build(bundle, files:, unlisted: [])
-        new(bundle, files: files, unlisted: unlisted)
+      # +present+ answers whether a bundle-relative path exists on disk — the
+      # shell's I/O, handed in so this model stays pure. The manifest says what
+      # the inventory lists; only the disk can say a pointer resolves to
+      # nothing, because the inventory deliberately leaves out paths that still
+      # open (hidden ones, anything behind a directory link, a directory
+      # itself). Without it the manifest is the only evidence.
+      def self.build(bundle, files:, present: nil)
+        new(bundle, files: files, present: present)
       end
 
       # Whether +path+ lies inside a directory named exactly `references`, at
@@ -62,11 +64,11 @@ module OKF
       # root spelling is tried, not an ancestor directory's references/.
       attr_reader :dangling
 
-      def initialize(bundle, files:, unlisted: [])
+      def initialize(bundle, files:, present: nil)
         @bundle = bundle
         @files = files.sort
         @existing = @files.to_set
-        @unlisted = unlisted.to_set
+        @present = present
         build!
       end
 
@@ -87,7 +89,7 @@ module OKF
             target = Pathname.new(target).cleanpath.to_s
             if @existing.include?(target)
               (cited[target] ||= []) << { id: concept.id, field: field }
-            elsif self.class.inside?(target) && !@unlisted.include?(target)
+            elsif self.class.inside?(target) && !(@present && @present.call(target))
               @dangling << dangling_row(concept, field, raw, target)
             end
           end

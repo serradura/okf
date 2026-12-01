@@ -199,6 +199,52 @@ module ByDir
       assert_includes result.out, "which does not exist — /references/x.py does (missing leading slash?)\n"
     end
 
+    test "a pointer to a file that opens under a hidden path is not dangling" do
+      bundle = scratch_bundle("hidden-pointers")
+      FileUtils.mkdir_p(File.join(bundle, ".claude", "skills", "x", "references"))
+      FileUtils.mkdir_p(File.join(bundle, "c", "references"))
+      File.write(File.join(bundle, ".claude", "skills", "x", "references", "guide.md"), "# Guide\n")
+      File.write(File.join(bundle, "c", "references", ".hidden.py"), "print(1)\n")
+      cite(bundle, "m/n.md", "/.claude/skills/x/references/guide.md", "/c/references/.hidden.py")
+
+      assert_equal [], json(okf("references", bundle, "--json")).fetch("dangling"),
+        "the inventory leaves hidden paths out, but the files are there"
+    end
+
+    test "a pointer through a directory link above or below references/ is not dangling" do
+      bundle = scratch_bundle("linked-around")
+      FileUtils.mkdir_p(File.join(bundle, "real", "references"))
+      FileUtils.mkdir_p(File.join(bundle, "c"))
+      FileUtils.mkdir_p(File.join(bundle, "references", "realsub"))
+      File.write(File.join(bundle, "real", "references", "x.py"), "print(1)\n")
+      File.write(File.join(bundle, "references", "realsub", "y.py"), "print(1)\n")
+      File.symlink(File.join(bundle, "real"), File.join(bundle, "c", "link"))
+      File.symlink(File.join(bundle, "references", "realsub"), File.join(bundle, "references", "sub"))
+      cite(bundle, "m/n.md", "/c/link/references/x.py", "/references/sub/y.py")
+
+      assert_equal [], json(okf("references", bundle, "--json")).fetch("dangling"),
+        "both files open through their links — the glob does not walk them, the disk still has them"
+    end
+
+    test "a pointer to a directory that exists is not a missing file" do
+      bundle = scratch_bundle("directory-pointer")
+      FileUtils.mkdir_p(File.join(bundle, "c", "references", "attesters"))
+      File.write(File.join(bundle, "c", "references", "attesters", "a.py"), "print(1)\n")
+      cite(bundle, "m/n.md", "/c/references/attesters")
+
+      assert_equal [], json(okf("references", bundle, "--json")).fetch("dangling")
+    end
+
+    test "on a case-insensitive filesystem, a pointer that opens under References/ is not dangling" do
+      bundle = scratch_bundle("case-pointer")
+      FileUtils.mkdir_p(File.join(bundle, "a", "References"))
+      File.write(File.join(bundle, "a", "References", "up.py"), "print(1)\n")
+      skip "needs a case-insensitive filesystem" unless File.exist?(File.join(bundle, "a", "references", "up.py"))
+      cite(bundle, "m/n.md", "/a/references/up.py")
+
+      assert_equal [], json(okf("references", bundle, "--json")).fetch("dangling")
+    end
+
     test "a pointer that leaves the bundle is not a dangling references/ pointer" do
       bundle = scratch_bundle("leaving")
       FileUtils.mkdir_p(File.join(bundle, "a"))
@@ -306,6 +352,15 @@ module ByDir
 
       assert_equal 2, result.status
       assert_match(/--fields and --except are mutually exclusive/, result.err)
+    end
+
+    private
+
+    # A Note at +path+ in +bundle+ whose sources are +resources+, in order.
+    def cite(bundle, path, *resources)
+      FileUtils.mkdir_p(File.join(bundle, File.dirname(path)))
+      sources = resources.map { |resource| "  - resource: #{resource}\n" }.join
+      File.write(File.join(bundle, path), "---\ntype: Note\ntitle: Citing\nsources:\n#{sources}---\n\nCites.\n")
     end
   end
 end

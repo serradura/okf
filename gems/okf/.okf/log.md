@@ -16,8 +16,10 @@
 * **Fix**: one predicate, `Bundle::References.inside?`, now decides what counts
   as references/ for both the glob filter and the dangling check, so a
   case-insensitive filesystem cannot make them disagree. Pointers are cleaned of
-  `.` and `..` once, before the lookup, and a file the shell found but kept out
-  (through a directory link) is handed to the model as present, not missing.
+  `.` and `..` once, before the lookup. What is listed and what is missing are
+  now separate questions: the shell hands the model a way to ask the disk, so a
+  pointer to a path the inventory leaves out but that still opens (hidden,
+  behind a directory link, a directory) is not reported missing.
 
 ## 2026-08-22
 

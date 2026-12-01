@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that was a link out of the root put outside names on the page as the
   bundle's own — at the root in 2.2.0, and at any depth once the inventory
   reached every level; a link within the root listed its files twice.
+- **`okf references` calls a pointer dangling only when nothing exists at its
+  path.** The inventory leaves out paths that still open — hidden ones, files
+  behind a directory link, directories — and missing used to mean "not in the
+  inventory", so a pointer to any of those read "which does not exist". The
+  disk is now asked instead.
 - **`okf references` reads a pointer the way it reads the disk.** A pointer is
   cleaned of `.` and `..` before it is looked up, so `/references/./x.py` cites
   the file instead of dangling, and `./references/x.py` from a subdirectory

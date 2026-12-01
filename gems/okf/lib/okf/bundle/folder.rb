@@ -73,11 +73,11 @@ module OKF
       # The §6.3 inventory — this handle's half is the disk: the reader models
       # only markdown, so listing every `references/` directory here, at any
       # depth, is how a .py attester or a .sql computation becomes visible at
-      # all. The pure model gets the manifest — what is listed, and what is on
-      # disk but kept out — and answers the rest (citers, dangling pointers).
+      # all. The pure model gets the manifest and a way to ask the disk whether a
+      # path exists, and answers the rest (citers, dangling pointers).
       def references
-        listed, unlisted = reference_files
-        Bundle::References.build(@bundle, files: listed, unlisted: unlisted)
+        Bundle::References.build(@bundle, files: reference_files,
+          present: ->(relative) { File.exist?(File.join(@root, relative)) })
       end
 
       # Every log.md with its content, root scope first — read live from disk so a
@@ -158,21 +158,19 @@ module OKF
       private
 
       # Bundle-relative paths of every file under a references/ directory at
-      # any depth, sorted, split into [listed, unlisted] — §6.3 names the
-      # subdirectory, not where it sits. A glob that matches nothing is simply
-      # empty — no references/ and an empty references/ are the same
-      # inventory. Hidden directories stay out, and so does a `References/`
-      # that a case-insensitive filesystem lets the glob match: the model's own
-      # predicate decides, exactly as the dangling check does.
+      # any depth, sorted — §6.3 names the subdirectory, not where it sits. A
+      # glob that matches nothing is simply empty — no references/ and an empty
+      # references/ are the same inventory. Hidden directories stay out, and so
+      # does a `References/` that a case-insensitive filesystem lets the glob
+      # match: the model's own predicate decides, as the dangling check does.
       def reference_files
-        return [ [], [] ] unless Dir.exist?(@root)
+        return [] unless Dir.exist?(@root)
 
         real_root = File.realpath(@root)
         Dir.glob(File.join(@root, "**", "references", "**", "*"))
            .map { |path| Pathname.new(path).relative_path_from(Pathname.new(@root)).to_s }
-           .select { |relative| Bundle::References.inside?(relative) && File.file?(File.join(@root, relative)) }
+           .select { |relative| Bundle::References.inside?(relative) && listable?(relative, real_root) }
            .sort
-           .partition { |relative| listable?(relative, real_root) }
       end
 
       # A file reached through real directories only, whose own resolved
@@ -183,6 +181,7 @@ module OKF
       # within the root is kept, as the reader keeps one.
       def listable?(relative, real_root)
         path = File.join(@root, relative)
+        return false unless File.file?(path)
         return false unless File.realpath(File.dirname(path)) == File.join(real_root, File.dirname(relative))
 
         SafeRead.contained_path!(@root, path, real_root: real_root)

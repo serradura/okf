@@ -58,9 +58,11 @@ pointer that resolves to nothing, the bare-path trap (§6.2 resolves a bare
 it once was, and a bare pointer into a sibling `references/` that existed was
 reported as missing. Nothing reached through a directory symlink is listed —
 the reader walks none, and one would list outside names or the same file
-twice — nor a file whose own symlink target leaves the root. A pointer to a
-file reached through such a link is not reported missing either: it opens,
-it is just not the inventory's to list. A pointer that escapes the root is not
+twice — nor a file whose own symlink target leaves the root. What the
+inventory lists and what is missing are separate questions, so a pointer is
+reported missing only when nothing exists at its path on disk: a file behind
+a directory link, under a hidden path, or a directory itself still opens, and
+is just not the inventory's to list. A pointer that escapes the root is not
 reported as dangling, since it names nothing in this bundle, and every pointer
 is cleaned of `.` and `..` before it is looked up. Only a directory named
 exactly `references` counts, so a case-insensitive filesystem lists what a
