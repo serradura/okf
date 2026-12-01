@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- The `references` tool inventories a `references/` directory at any depth, not
+  only the bundle root's, and its description now says so. The reach comes from
+  the kernel's inventory (okf's Unreleased fix); a bare pointer into a nested
+  `references/` that holds the file no longer comes back as dangling.
+
 ## [1.4.0] - 2026-11-20
 
 ### Fixed

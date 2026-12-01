@@ -36,7 +36,7 @@ looked up by name (`read_concept` alone has none — it answers markdown).
 | `validate` | the spec §11 conformance verdict, with every error | `validate_tool` |
 | `lint` | the curation report: reachability, backlog, completeness, freshness, provenance | `lint_tool` |
 | `graph` | the knowledge graph in three bounded views — never with concept bodies | `graph_tool` |
-| `references` | the `references/` tree (§6.3): every file, its citers, and every pointer that resolves to nothing | `references_tool` |
+| `references` | every `references/` directory, at any depth (§6.3): every file, its citers, and every pointer that resolves to nothing | `references_tool` |
 
 Each builder lives in [the server definition](../structure/server-definition.md)
 and calls the kernel. None of them analyses anything itself.

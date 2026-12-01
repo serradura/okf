@@ -47,9 +47,9 @@ whole; tool-list weight is a cost a host pays on every conversation.
 
 The `references` tool is the §6.3 inventory the kernel's verb answers —
 notably the one lens that sees a bundle's *non-markdown* files (a `.py`
-attester, a `.sql` computation), with each file's citing concepts and every
-pointer into `references/` that resolves to nothing, the bare-path miss named
-with its leading-slash fix. It landed here the way every capability does:
+attester, a `.sql` computation) in every `references/` directory at any
+depth, with each file's citing concepts and every pointer into one that
+resolves to nothing, the bare-path miss named with its leading-slash fix. It landed here the way every capability does:
 kernel first (`Bundle::References`), then a thin projection.
 
 # Identity is the kernel registry's

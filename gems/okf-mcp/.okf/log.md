@@ -1,5 +1,13 @@
 # Update Log
 
+## 2026-12-01
+
+* The `references` tool reaches a `references/` directory at any depth. The
+  [tool catalog](capabilities/tools.md) and [the tool set](design/the-tool-set.md)
+  say so, and so does the description a host reads. Nothing changed here but the
+  words: the reach is the kernel's inventory (`@okf capabilities/read-views`),
+  read through the same `Folder#references` call.
+
 ## 2026-11-20
 
 * Support MCP 1.11 dispatch on stdio and Streamable HTTP. The
