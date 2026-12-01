@@ -58,9 +58,13 @@ pointer that resolves to nothing, the bare-path trap (§6.2 resolves a bare
 it once was, and a bare pointer into a sibling `references/` that existed was
 reported as missing. Nothing reached through a directory symlink is listed —
 the reader walks none, and one would list outside names or the same file
-twice — nor a file whose own symlink target leaves the root; and a pointer
-that escapes the root is not reported as dangling, since it names nothing in
-this bundle. Folder scope is still deliberate:
+twice — nor a file whose own symlink target leaves the root. A pointer to a
+file reached through such a link is not reported missing either: it opens,
+it is just not the inventory's to list. A pointer that escapes the root is not
+reported as dangling, since it names nothing in this bundle, and every pointer
+is cleaned of `.` and `..` before it is looked up. Only a directory named
+exactly `references` counts, so a case-insensitive filesystem lists what a
+case-sensitive one does. Folder scope is still deliberate:
 §6.3 is a naming convention, not a requirement, and a computation stored
 beside its concept outside any `references/` is legal and not inventoried.
 

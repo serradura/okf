@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that was a link out of the root put outside names on the page as the
   bundle's own — at the root in 2.2.0, and at any depth once the inventory
   reached every level; a link within the root listed its files twice.
+- **`okf references` reads a pointer the way it reads the disk.** A pointer is
+  cleaned of `.` and `..` before it is looked up, so `/references/./x.py` cites
+  the file instead of dangling, and `./references/x.py` from a subdirectory
+  gets the leading-slash hint. Only a directory named exactly `references`
+  counts, so macOS no longer lists a `References/` that Linux does not. The
+  text hint no longer prints the pointer's `#fragment` as part of a file name.
 
 ## [2.2.0] - 2026-08-22
 

@@ -76,8 +76,9 @@ module OKF
           @out.puts "    #{row[:id]} — #{row[:field]}: #{row[:raw]}"
           line = "      resolves to #{row[:resolved]}, which does not exist"
           # hint is only ever the leading-slash fix, so the human line can name
-          # the spelling that would have hit without restating the sentence.
-          line += " — /#{row[:raw]} does (missing leading slash?)" if row[:hint]
+          # the spelling that would have hit without restating the sentence —
+          # the model's own bare form, fragment dropped, as the hint tested it.
+          line += " — /#{Bundle::References.bare(row[:raw])} does (missing leading slash?)" if row[:hint]
           @out.puts line
         end
       end

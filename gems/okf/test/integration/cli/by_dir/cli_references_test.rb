@@ -138,6 +138,67 @@ module ByDir
         "a .. that stays inside the root names this bundle's references/, so the miss is reported"
     end
 
+    test "a pointer through a references/ link inside the bundle is not dangling" do
+      bundle = scratch_bundle("linked-pointer")
+      FileUtils.mkdir_p(File.join(bundle, "references"))
+      FileUtils.mkdir_p(File.join(bundle, "c"))
+      FileUtils.mkdir_p(File.join(bundle, "m"))
+      File.write(File.join(bundle, "references", "real.py"), "print(1)\n")
+      File.symlink(File.join(bundle, "references"), File.join(bundle, "c", "references"))
+      File.write(File.join(bundle, "m", "n.md"),
+        "---\ntype: Note\ntitle: Linked\nsources:\n  - resource: /c/references/real.py\n---\n\nThrough the link.\n")
+
+      assert_equal [], json(okf("references", bundle, "--json")).fetch("dangling"),
+        "the file opens through the link — left out of the inventory, but not missing"
+    end
+
+    test "only a directory named exactly references is inventoried, whatever the filesystem's case rule" do
+      bundle = scratch_bundle("cased-references")
+      FileUtils.mkdir_p(File.join(bundle, "a", "References"))
+      FileUtils.mkdir_p(File.join(bundle, "references"))
+      File.write(File.join(bundle, "a", "References", "up.py"), "print(1)\n")
+      File.write(File.join(bundle, "references", "kept.py"), "print(1)\n")
+
+      rows = json(okf("references", bundle, "--json")).fetch("references")
+
+      assert_equal [ "references/kept.py" ], rows.map { |row| row.fetch("path") },
+        "a case-insensitive glob must not list what the case-exact dangling check never reads as references/"
+    end
+
+    test "a pointer is cleaned of . and .. segments before it is looked up or hinted" do
+      bundle = scratch_bundle("unclean")
+      FileUtils.mkdir_p(File.join(bundle, "references"))
+      FileUtils.mkdir_p(File.join(bundle, "m"))
+      FileUtils.mkdir_p(File.join(bundle, "a"))
+      File.write(File.join(bundle, "references", "real.py"), "print(1)\n")
+      File.write(File.join(bundle, "m", "n.md"),
+        "---\ntype: Note\ntitle: Unclean\nsources:\n  - resource: /references/sub/../real.py\n  " \
+        "- resource: /references/./real.py\n---\n\nTwo spellings of one file.\n")
+      File.write(File.join(bundle, "a", "b.md"),
+        "---\ntype: Note\ntitle: Dotted bare\nsources:\n  - resource: ./references/real.py\n---\n\nBare, from a/.\n")
+
+      data = json(okf("references", bundle, "--json"))
+
+      assert_equal [ { "id" => "m/n", "field" => "sources[0].resource" },
+                     { "id" => "m/n", "field" => "sources[1].resource" } ],
+        data.fetch("references").first.fetch("referenced_by")
+      assert_equal [ [ "a/references/real.py", "/references/real.py exists — missing leading slash?" ] ],
+        data.fetch("dangling").map { |row| [ row.fetch("resolved"), row.fetch("hint") ] }
+    end
+
+    test "the text hint names the root spelling without the pointer's fragment" do
+      bundle = scratch_bundle("fragmented")
+      FileUtils.mkdir_p(File.join(bundle, "references"))
+      FileUtils.mkdir_p(File.join(bundle, "a"))
+      File.write(File.join(bundle, "references", "x.py"), "print(1)\n")
+      File.write(File.join(bundle, "a", "b.md"),
+        "---\ntype: Note\ntitle: Fragment\nsources:\n  - resource: references/x.py#L10\n---\n\nA line anchor.\n")
+
+      result = okf("references", bundle)
+
+      assert_includes result.out, "which does not exist — /references/x.py does (missing leading slash?)\n"
+    end
+
     test "a pointer that leaves the bundle is not a dangling references/ pointer" do
       bundle = scratch_bundle("leaving")
       FileUtils.mkdir_p(File.join(bundle, "a"))

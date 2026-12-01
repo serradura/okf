@@ -13,6 +13,11 @@
   ([server trust boundary](design/server-trust-boundary.md)) and a link within
   it no longer lists files twice. A pointer that escapes the root is not counted
   as a dangling references/ pointer; one whose `..` stays inside still is.
+* **Fix**: one predicate, `Bundle::References.inside?`, now decides what counts
+  as references/ for both the glob filter and the dangling check, so a
+  case-insensitive filesystem cannot make them disagree. Pointers are cleaned of
+  `.` and `..` once, before the lookup, and a file the shell found but kept out
+  (through a directory link) is handed to the model as present, not missing.
 
 ## 2026-08-22
 

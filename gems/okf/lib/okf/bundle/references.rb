@@ -21,8 +21,32 @@ module OKF
     # requirement", and a computation stored beside its concept outside any
     # `references/` is legal — and deliberately not this inventory's to list.
     class References
-      def self.build(bundle, files:)
-        new(bundle, files: files)
+      # +unlisted+ names files the shell found on disk under a references/ but
+      # keeps out of the inventory (reached through a directory link, or
+      # resolving outside the root): present, so a pointer to one is not
+      # dangling, and not the bundle's, so it is neither listed nor cited.
+      def self.build(bundle, files:, unlisted: [])
+        new(bundle, files: files, unlisted: unlisted)
+      end
+
+      # Whether +path+ lies inside a directory named exactly `references`, at
+      # whatever depth — the one predicate the shell's glob filter and the
+      # dangling check share, so a case-insensitive filesystem cannot make the
+      # two disagree. A bare `references/x` resolved from a subdirectory lands
+      # in that subdirectory's references/, so this also catches the trap. The
+      # resolver hands an escaping path back as written (§6.2 resolves it
+      # nowhere), so a path still starting with `..` once cleaned leaves the
+      # root and names no references/ of this bundle.
+      def self.inside?(path)
+        segments = Pathname.new(path).cleanpath.to_s.split("/")
+        segments.first != ".." && segments[0...-1].include?("references")
+      end
+
+      # A pointer's path as written, fragment dropped and `.`/`..` cleaned —
+      # the spelling the leading-slash hint tests at the root, and the one the
+      # CLI prints for it.
+      def self.bare(raw)
+        Pathname.new(raw.to_s.split("#", 2).first.to_s).cleanpath.to_s
       end
 
       # Files under every references/ directory, at any depth, sorted by path, each
@@ -38,10 +62,11 @@ module OKF
       # root spelling is tried, not an ancestor directory's references/.
       attr_reader :dangling
 
-      def initialize(bundle, files:)
+      def initialize(bundle, files:, unlisted: [])
         @bundle = bundle
         @files = files.sort
         @existing = @files.to_set
+        @unlisted = unlisted.to_set
         build!
       end
 
@@ -57,9 +82,12 @@ module OKF
             target = Markdown::Links.resolve_path(raw, from: concept.path, bundle: @bundle.root)
             next if target.nil? # external, empty, or a directory — not a file pointer
 
+            # The resolver leaves a leading-slash path as given, so `.` and `..`
+            # are cleaned here, once, for the lookup, the citation and the row.
+            target = Pathname.new(target).cleanpath.to_s
             if @existing.include?(target)
               (cited[target] ||= []) << { id: concept.id, field: field }
-            elsif under_references?(target)
+            elsif self.class.inside?(target) && !@unlisted.include?(target)
               @dangling << dangling_row(concept, field, raw, target)
             end
           end
@@ -88,21 +116,8 @@ module OKF
         fields.reject { |_field, raw| OKF.blank?(raw) }
       end
 
-      # A path inside any references/ directory, at whatever depth. A bare
-      # `references/x` resolved from a subdirectory lands in that
-      # subdirectory's references/, so this one check also catches the trap.
-      # The resolver hands back two shapes unnormalized — an escaping path as
-      # written (§6.2 resolves it nowhere), and a leading-slash path as given —
-      # so the decision reads the cleaned form: one still starting with `..`
-      # leaves the root and names no references/ of this bundle, whatever
-      # directory names it passes through.
-      def under_references?(path)
-        segments = Pathname.new(path).cleanpath.to_s.split("/")
-        segments.first != ".." && segments[0...-1].include?("references")
-      end
-
       def dangling_row(concept, field, raw, target)
-        bare = raw.to_s.split("#", 2).first.to_s
+        bare = self.class.bare(raw)
         hint = nil
         if !bare.start_with?("/") && bare != target && @existing.include?(bare)
           hint = "/#{bare} exists — missing leading slash?"
