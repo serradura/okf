@@ -18,10 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with "which does not exist". The same fix reaches the MCP `references` tool,
   which reads the same inventory.
 - **`okf references` no longer lists a file whose symlink target is outside the
-  bundle.** The inventory now asks `SafeRead` before listing, the containment
-  check the reader already applies. A `references` directory that was a link
-  out of the root put outside names on the page as the bundle's own — at the
-  root in 2.2.0, and at any depth once the inventory reached every level.
+  bundle, and does not walk a directory symlink.** The inventory now asks
+  `SafeRead` before listing, the containment check the reader already applies,
+  and like the reader it walks real directories only. A `references` directory
+  that was a link out of the root put outside names on the page as the
+  bundle's own — at the root in 2.2.0, and at any depth once the inventory
+  reached every level; a link within the root listed its files twice.
 
 ## [2.2.0] - 2026-08-22
 

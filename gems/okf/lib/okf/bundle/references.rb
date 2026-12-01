@@ -25,16 +25,17 @@ module OKF
         new(bundle, files: files)
       end
 
-      # Files under references/, sorted by path, each
+      # Files under every references/ directory, at any depth, sorted by path, each
       # { path:, dir:, kind:, referenced_by: [ { id:, field: } ] } — kind is
       # "concept" when the file is a parsed concept (§6.3 allows both), "file"
       # otherwise. referenced_by is ordered by citing concept id.
       attr_reader :entries
 
-      # Pointers into references/ that resolve to no file, ordered by concept
-      # id then field position, each { id:, field:, raw:, resolved:, hint: } —
-      # hint names the leading-slash fix when the bare spelling exists at the
-      # root, nil otherwise.
+      # Pointers into any references/ that resolve to no file, ordered by
+      # concept id then field position, each { id:, field:, raw:, resolved:,
+      # hint: } — hint names the leading-slash fix when the bare spelling, read
+      # from the bundle root, names an existing file; nil otherwise. Only the
+      # root spelling is tried, not an ancestor directory's references/.
       attr_reader :dangling
 
       def initialize(bundle, files:)
@@ -90,12 +91,14 @@ module OKF
       # A path inside any references/ directory, at whatever depth. A bare
       # `references/x` resolved from a subdirectory lands in that
       # subdirectory's references/, so this one check also catches the trap.
-      # A `..` segment means the resolver left the path as written because it
-      # escapes the root (§6.2 resolves it nowhere) — no references/ of this
-      # bundle, whatever directory names it passes through.
+      # The resolver hands back two shapes unnormalized — an escaping path as
+      # written (§6.2 resolves it nowhere), and a leading-slash path as given —
+      # so the decision reads the cleaned form: one still starting with `..`
+      # leaves the root and names no references/ of this bundle, whatever
+      # directory names it passes through.
       def under_references?(path)
-        segments = path.split("/")
-        !segments.include?("..") && segments[0...-1].include?("references")
+        segments = Pathname.new(path).cleanpath.to_s.split("/")
+        segments.first != ".." && segments[0...-1].include?("references")
       end
 
       def dangling_row(concept, field, raw, target)

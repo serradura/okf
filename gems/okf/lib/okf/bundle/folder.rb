@@ -159,21 +159,28 @@ module OKF
       # Bundle-relative paths of every file under a references/ directory at
       # any depth, sorted — §6.3 names the subdirectory, not where it sits. A
       # glob that matches nothing is simply empty — no references/ and an empty
-      # references/ are the same inventory. Hidden directories stay out, and so
-      # does any file whose symlink-resolved location leaves the root — the
-      # glob follows a `references` component that is a link, and a name from
-      # outside the bundle is not this bundle's to list. Same rule as the reader.
+      # references/ are the same inventory. Hidden directories stay out.
       def reference_files
         return [] unless Dir.exist?(@root)
 
         real_root = File.realpath(@root)
         Dir.glob(File.join(@root, "**", "references", "**", "*"))
-           .select { |path| File.file?(path) && contained?(path, real_root) }
            .map { |path| Pathname.new(path).relative_path_from(Pathname.new(@root)).to_s }
+           .select { |relative| listable?(relative, real_root) }
            .sort
       end
 
-      def contained?(path, real_root)
+      # A file reached through real directories only, whose own resolved
+      # location stays inside the root. The glob follows a `references`
+      # component that is a link, which the reader's `**` never does: a link
+      # out of the root would list outside names as the bundle's, and a link
+      # within it would list the same files twice. A file that is itself a link
+      # within the root is kept, as the reader keeps one.
+      def listable?(relative, real_root)
+        path = File.join(@root, relative)
+        return false unless File.file?(path)
+        return false unless File.realpath(File.dirname(path)) == File.join(real_root, File.dirname(relative))
+
         SafeRead.contained_path!(@root, path, real_root: real_root)
         true
       rescue Path::Error, SystemCallError

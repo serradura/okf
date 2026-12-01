@@ -104,6 +104,40 @@ module ByDir
         "a symlink whose target leaves the root is outside the bundle, as it is for the reader"
     end
 
+    test "a references/ symlinked to another inside the bundle is not walked twice" do
+      bundle = scratch_bundle("aliased")
+      FileUtils.mkdir_p(File.join(bundle, "references"))
+      FileUtils.mkdir_p(File.join(bundle, "c"))
+      File.write(File.join(bundle, "references", "real.py"), "print(1)\n")
+      File.symlink(File.join(bundle, "references"), File.join(bundle, "c", "references"))
+
+      rows = json(okf("references", bundle, "--json")).fetch("references")
+
+      assert_equal [ "references/real.py" ], rows.map { |row| row.fetch("path") },
+        "a directory symlink is not walked, as the reader does not walk one"
+    end
+
+    test "a leading-slash pointer whose .. stays inside the bundle still dangles" do
+      bundle = scratch_bundle("dotted")
+      FileUtils.mkdir_p(File.join(bundle, "m"))
+      File.write(File.join(bundle, "m", "n.md"), <<~MD)
+        ---
+        type: Note
+        title: Dotted
+        sources:
+          - title: Never written
+            resource: /references/sub/../missing.py
+        ---
+
+        The .. climbs out of sub/ but not out of references/.
+      MD
+
+      dangling = json(okf("references", bundle, "--json")).fetch("dangling")
+
+      assert_equal [ "/references/sub/../missing.py" ], dangling.map { |row| row.fetch("raw") },
+        "a .. that stays inside the root names this bundle's references/, so the miss is reported"
+    end
+
     test "a pointer that leaves the bundle is not a dangling references/ pointer" do
       bundle = scratch_bundle("leaving")
       FileUtils.mkdir_p(File.join(bundle, "a"))
