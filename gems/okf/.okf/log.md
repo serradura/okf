@@ -7,6 +7,10 @@
   `computations/references/` was invisible, and a bare pointer resolving into it
   (§6.2, relative to the concept) was reported missing while the file sat there.
   §6.3 names the subdirectory without placing it; the root was never special.
+* **Fix**: the inventory asks `SafeRead` before listing a file, so a
+  `references` link out of the root no longer lists outside names as the
+  bundle's ([server trust boundary](design/server-trust-boundary.md)), and a
+  pointer that escapes the root is not counted as a dangling references/ pointer.
 
 ## 2026-08-22
 

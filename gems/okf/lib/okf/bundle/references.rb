@@ -90,8 +90,12 @@ module OKF
       # A path inside any references/ directory, at whatever depth. A bare
       # `references/x` resolved from a subdirectory lands in that
       # subdirectory's references/, so this one check also catches the trap.
+      # A `..` segment means the resolver left the path as written because it
+      # escapes the root (§6.2 resolves it nowhere) — no references/ of this
+      # bundle, whatever directory names it passes through.
       def under_references?(path)
-        "/#{path}".include?("/references/")
+        segments = path.split("/")
+        !segments.include?("..") && segments[0...-1].include?("references")
       end
 
       def dangling_row(concept, field, raw, target)

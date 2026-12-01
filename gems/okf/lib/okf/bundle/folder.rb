@@ -71,8 +71,9 @@ module OKF
       end
 
       # The §6.3 inventory — this handle's half is the disk: the reader models
-      # only markdown, so listing `references/` here is how a .py attester or a
-      # .sql computation becomes visible at all. The pure model gets the
+      # only markdown, so listing every `references/` directory here, at any
+      # depth, is how a .py attester or a .sql computation becomes visible at
+      # all. The pure model gets the
       # manifest and answers the rest (citers, dangling pointers).
       def references
         Bundle::References.build(@bundle, files: reference_files)
@@ -158,13 +159,25 @@ module OKF
       # Bundle-relative paths of every file under a references/ directory at
       # any depth, sorted — §6.3 names the subdirectory, not where it sits. A
       # glob that matches nothing is simply empty — no references/ and an empty
-      # references/ are the same inventory. Hidden directories stay out, as
-      # they do for the reader.
+      # references/ are the same inventory. Hidden directories stay out, and so
+      # does any file whose symlink-resolved location leaves the root — the
+      # glob follows a `references` component that is a link, and a name from
+      # outside the bundle is not this bundle's to list. Same rule as the reader.
       def reference_files
+        return [] unless Dir.exist?(@root)
+
+        real_root = File.realpath(@root)
         Dir.glob(File.join(@root, "**", "references", "**", "*"))
-           .select { |path| File.file?(path) }
+           .select { |path| File.file?(path) && contained?(path, real_root) }
            .map { |path| Pathname.new(path).relative_path_from(Pathname.new(@root)).to_s }
            .sort
+      end
+
+      def contained?(path, real_root)
+        SafeRead.contained_path!(@root, path, real_root: real_root)
+        true
+      rescue Path::Error, SystemCallError
+        false
       end
 
       def reserved_hash(basename)

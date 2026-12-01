@@ -56,9 +56,11 @@ pointer that resolves to nothing, the bare-path trap (§6.2 resolves a bare
 `references/…` relative to the concept) named with its leading-slash fix.
 §6.3 names the subdirectory without placing it, so the root is not special:
 it once was, and a bare pointer into a sibling `references/` that existed was
-reported as missing. Folder scope is still deliberate: §6.3 is a naming
-convention, not a requirement, and a computation stored beside its concept
-outside any `references/` is legal and not inventoried.
+reported as missing. A file whose symlink target leaves the root is not
+listed, and a pointer that escapes the root is not reported as dangling —
+neither names anything in this bundle. Folder scope is still deliberate:
+§6.3 is a naming convention, not a requirement, and a computation stored
+beside its concept outside any `references/` is legal and not inventoried.
 
 Every one of them names the bundle it answers about, in the identity the caller
 used — the rule the [CLI](../cli.md) keeps: `bundle` is always the directory,

@@ -87,6 +87,44 @@ module ByDir
       assert_equal [], data.fetch("dangling"), "every pointer lands in a references/ that exists"
     end
 
+    test "a references/ symlinked out of the bundle is not inventoried, at any depth" do
+      outside = File.join(@out_dir, "outside", "references")
+      FileUtils.mkdir_p(outside)
+      File.write(File.join(outside, "secret.txt"), "outside the bundle\n")
+      bundle = scratch_bundle("escaping")
+      FileUtils.mkdir_p(File.join(bundle, "references"))
+      FileUtils.mkdir_p(File.join(bundle, "computations"))
+      File.write(File.join(bundle, "references", "kept.py"), "print(1)\n")
+      File.symlink(File.join(outside, "secret.txt"), File.join(bundle, "references", "leak.txt"))
+      File.symlink(outside, File.join(bundle, "computations", "references"))
+
+      rows = json(okf("references", bundle, "--json")).fetch("references")
+
+      assert_equal [ "references/kept.py" ], rows.map { |row| row.fetch("path") },
+        "a symlink whose target leaves the root is outside the bundle, as it is for the reader"
+    end
+
+    test "a pointer that leaves the bundle is not a dangling references/ pointer" do
+      bundle = scratch_bundle("leaving")
+      FileUtils.mkdir_p(File.join(bundle, "a"))
+      File.write(File.join(bundle, "a", "b.md"), <<~MD)
+        ---
+        type: Note
+        title: Leaving
+        sources:
+          - title: Beside the bundle
+            resource: ../../references/x.py
+          - title: Out through a references/ segment
+            resource: references/../../../references/y.py
+        ---
+
+        Both sources resolve outside the bundle root.
+      MD
+
+      assert_equal [], json(okf("references", bundle, "--json")).fetch("dangling"),
+        "§6.2 resolves an escaping path nowhere — it names no references/ of this bundle"
+    end
+
     test "a dangling pointer is reported even when the bundle has no references/ tree at all" do
       result = okf("references", fixture("v0_2-uncurated"))
 
