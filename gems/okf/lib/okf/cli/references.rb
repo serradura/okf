@@ -2,12 +2,12 @@
 
 module OKF
   class CLI
-    # The §6.3 inventory: every file under a `references/` directory at any
-    # depth, which concepts cite it through the §6.2 path-valued fields, and the
-    # pointers into a `references/` that resolve to nothing — with the
-    # leading-slash fix named when a bare path written from a subdirectory is
-    # what missed. An advisory read (exit 0): what a curator acts on lives in
-    # the output, never the status.
+    # The §6.3 inventory: every file under a `references/` directory, which
+    # concepts cite it through the §6.2 path-valued fields, and the pointers
+    # into a `references/` that resolve to nothing — with the leading-slash fix
+    # named when a bare path written from a subdirectory is what missed. An
+    # advisory read (exit 0): what a curator acts on lives in the output, never
+    # the status.
     class References < Command
       def self.id
         :references
@@ -76,8 +76,7 @@ module OKF
           @out.puts "    #{row[:id]} — #{row[:field]}: #{row[:raw]}"
           line = "      resolves to #{row[:resolved]}, which does not exist"
           # hint is only ever the leading-slash fix, so the human line can name
-          # the spelling that would have hit without restating the sentence —
-          # the model's own bare form, fragment dropped, as the hint tested it.
+          # the spelling that would have hit without restating the sentence.
           line += " — /#{Bundle::References.bare(row[:raw])} does (missing leading slash?)" if row[:hint]
           @out.puts line
         end

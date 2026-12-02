@@ -71,10 +71,8 @@ module OKF
       end
 
       # The §6.3 inventory — this handle's half is the disk: the reader models
-      # only markdown, so listing every `references/` directory here, at any
-      # depth, is how a .py attester or a .sql computation becomes visible at
-      # all. The pure model gets the manifest and a way to ask the disk whether a
-      # path exists, and answers the rest (citers, dangling pointers).
+      # only markdown, so listing `references/` files here is how a .py
+      # attester or a .sql computation becomes visible at all.
       def references
         Bundle::References.build(@bundle, files: reference_files,
           present: ->(relative) { File.exist?(File.join(@root, relative)) })
@@ -158,31 +156,27 @@ module OKF
       private
 
       # Bundle-relative paths of every file under a references/ directory at
-      # any depth, sorted — §6.3 names the subdirectory, not where it sits. A
-      # glob that matches nothing is simply empty — no references/ and an empty
-      # references/ are the same inventory. Hidden directories stay out, and so
-      # does a `References/` that a case-insensitive filesystem lets the glob
-      # match: the model's own predicate decides, as the dangling check does.
+      # any depth, sorted — §6.3 names the subdirectory, not where it sits;
+      # membership is References.inside?'s call. The glob is the reader's own
+      # `**`, which walks no hidden directory and no directory link, so a link
+      # can neither list names from outside the root nor list a file twice.
       def reference_files
         return [] unless Dir.exist?(@root)
 
         real_root = File.realpath(@root)
-        Dir.glob(File.join(@root, "**", "references", "**", "*"))
-           .map { |path| Pathname.new(path).relative_path_from(Pathname.new(@root)).to_s }
+        root = Pathname.new(@root)
+        Dir.glob(File.join(@root, "**", "*"))
+           .select { |path| path.include?("/references/") } # cheap cut before the Pathname work
+           .map { |path| Pathname.new(path).relative_path_from(root).to_s }
            .select { |relative| Bundle::References.inside?(relative) && listable?(relative, real_root) }
            .sort
       end
 
-      # A file reached through real directories only, whose own resolved
-      # location stays inside the root. The glob follows a `references`
-      # component that is a link, which the reader's `**` never does: a link
-      # out of the root would list outside names as the bundle's, and a link
-      # within it would list the same files twice. A file that is itself a link
-      # within the root is kept, as the reader keeps one.
+      # A file whose own resolved location stays inside the root: a file that
+      # is itself a link is kept only then, as the reader keeps one.
       def listable?(relative, real_root)
         path = File.join(@root, relative)
         return false unless File.file?(path)
-        return false unless File.realpath(File.dirname(path)) == File.join(real_root, File.dirname(relative))
 
         SafeRead.contained_path!(@root, path, real_root: real_root)
         true

@@ -21,50 +21,43 @@ module OKF
     # requirement", and a computation stored beside its concept outside any
     # `references/` is legal — and deliberately not this inventory's to list.
     class References
-      # +present+ answers whether a bundle-relative path exists on disk — the
-      # shell's I/O, handed in so this model stays pure. The manifest says what
-      # the inventory lists; only the disk can say a pointer resolves to
-      # nothing, because the inventory deliberately leaves out paths that still
-      # open (hidden ones, anything behind a directory link, a directory
-      # itself). Without it the manifest is the only evidence.
-      def self.build(bundle, files:, present: nil)
+      # +present+ is the shell's disk check, handed in so this model stays pure:
+      # the manifest holds only what the inventory chose to list, so a pointer
+      # is dangling only when the disk also says nothing is there.
+      def self.build(bundle, files:, present:)
         new(bundle, files: files, present: present)
       end
 
-      # Whether +path+ lies inside a directory named exactly `references`, at
-      # whatever depth — the one predicate the shell's glob filter and the
-      # dangling check share, so a case-insensitive filesystem cannot make the
-      # two disagree. A bare `references/x` resolved from a subdirectory lands
-      # in that subdirectory's references/, so this also catches the trap. The
-      # resolver hands an escaping path back as written (§6.2 resolves it
-      # nowhere), so a path still starting with `..` once cleaned leaves the
-      # root and names no references/ of this bundle.
+      # Whether the clean relative +path+ lies inside a directory named exactly
+      # `references`, at whatever depth — the one predicate the shell's listing
+      # and the dangling check share, so every filesystem lists the same. A path
+      # still starting with `..` has left the root (the resolver returns an
+      # escape as written).
       def self.inside?(path)
-        segments = Pathname.new(path).cleanpath.to_s.split("/")
+        segments = path.split("/")
         segments.first != ".." && segments[0...-1].include?("references")
       end
 
       # A pointer's path as written, fragment dropped and `.`/`..` cleaned —
-      # the spelling the leading-slash hint tests at the root, and the one the
-      # CLI prints for it.
+      # the spelling the leading-slash hint tests at the root.
       def self.bare(raw)
         Pathname.new(raw.to_s.split("#", 2).first.to_s).cleanpath.to_s
       end
 
-      # Files under every references/ directory, at any depth, sorted by path, each
+      # Every inventoried file, sorted by path, each
       # { path:, dir:, kind:, referenced_by: [ { id:, field: } ] } — kind is
       # "concept" when the file is a parsed concept (§6.3 allows both), "file"
       # otherwise. referenced_by is ordered by citing concept id.
       attr_reader :entries
 
-      # Pointers into any references/ that resolve to no file, ordered by
+      # Pointers into a references/ that resolve to nothing, ordered by
       # concept id then field position, each { id:, field:, raw:, resolved:,
       # hint: } — hint names the leading-slash fix when the bare spelling, read
       # from the bundle root, names an existing file; nil otherwise. Only the
       # root spelling is tried, not an ancestor directory's references/.
       attr_reader :dangling
 
-      def initialize(bundle, files:, present: nil)
+      def initialize(bundle, files:, present:)
         @bundle = bundle
         @files = files.sort
         @existing = @files.to_set
@@ -89,7 +82,7 @@ module OKF
             target = Pathname.new(target).cleanpath.to_s
             if @existing.include?(target)
               (cited[target] ||= []) << { id: concept.id, field: field }
-            elsif self.class.inside?(target) && !(@present && @present.call(target))
+            elsif self.class.inside?(target) && !@present.call(target)
               @dangling << dangling_row(concept, field, raw, target)
             end
           end
