@@ -81,6 +81,33 @@ class OKF::Render::GraphTest < OKF::TestCase
     assert_nil boot["embed"], "server mode: the getters fetch"
   end
 
+  # Which script constant reads which boot key (web/src/js/payload.js).
+  BOOT_READS = {
+    "NODES" => "nodes", "EDGES" => "edges", "TYPES" => "types", "TAGS" => "tags", "EDGE_CUT" => "edgeCut",
+    "NODE_ENDPOINT" => "nodeEndpoint", "META_ENDPOINT" => "metaEndpoint", "BUNDLE" => "bundle",
+    "LAYOUT" => "layout", "OPEN_IN_MAP" => "map", "SIBLINGS" => "siblings", "SELF_SLUG" => "selfSlug",
+    "HUB_PATH" => "hubPath", "SEARCH_ENDPOINT" => "searchEndpoint", "MANAGE_ROOT" => "manageRoot",
+    "MANAGE_TOKEN" => "manageToken", "EMBED" => "embed", "MIN" => "minSize", "MAX" => "maxSize"
+  }.freeze
+
+  # page_boot pins what reaches the page; this pins that the script reads it.
+  # The two halves used to be one string, `const EMBED={…}`, and once the value
+  # moved into the boot JSON a part saying `const EMBED=null` shipped a static
+  # file that fetches, with every value test still green. The key sets must
+  # match as well, because a misspelled key reads as undefined and behaves like
+  # null without a sound.
+  test "each script constant reads its own boot key, and every key written is read" do
+    write("a.md", "---\ntype: Note\ntitle: A\n---\n\nx\n")
+
+    html = render
+
+    BOOT_READS.each do |constant, key|
+      assert_match(/\b#{constant}=BOOT\.#{key}\b/, html, "#{constant} does not read boot key #{key}")
+    end
+    assert_equal page_boot(html).keys.sort, html.scan(/\bBOOT\.(\w+)/).flatten.uniq.sort,
+      "the keys boot_json writes and the keys the script reads have drifted apart"
+  end
+
   # The CLI checks a layout against LAYOUTS before it gets here, and nobody
   # checks an endpoint at all — a host mounting the Rack app names its own. The
   # page's escaping cannot lean on either: these reach the page through the same
