@@ -21,6 +21,13 @@
 
 ## 2026-12-02
 
+* **Change**: the graph page's template is
+  [built from per-section parts](structure/the-server.md) under `web/src`,
+  joined in the order `web/build.rb` lists by `rake web:build`. It was cut at
+  the banners it already carried, so the rendered page is byte-identical, and
+  a test fails when the template and its parts disagree. `web/` does not ship
+  ([packaging](design/packaging.md)), and nothing is built at install or render
+  time ([runtime dependencies](design/runtime-dependencies.md)).
 * **Fix**: the [references inventory](capabilities/read-views.md) has one
   meaning of "in the bundle" — the path exists and its resolved location stays
   inside the root — for what it lists and what it calls missing; the

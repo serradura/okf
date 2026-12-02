@@ -32,7 +32,10 @@ it without opening a socket.
 
 # The page stays self-contained
 
-One ERB template, inline CSS and JS, no build step and no bundler. The only
+One ERB template, inline CSS and JS, and no bundler. Nothing is built at
+install or render time: the template is assembled from per-section parts in a
+checkout ([the server](../structure/the-server.md)), and an installed gem
+renders the built file as it is. The only
 external assets are Cytoscape, marked, and DOMPurify from a CDN — plus Mermaid,
 Panzoom, and MiniSearch, lazy-loaded on first use (a concept body's diagram
 opened, the search box focused); everything else is inlined. A rendered Mermaid diagram

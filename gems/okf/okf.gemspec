@@ -71,11 +71,16 @@ Gem::Specification.new do |spec|
   # shipping the pointer without its target puts a reference to nothing inside
   # the published gem. The two go together or neither goes, which is the same
   # call the three siblings made. `test/unit/packaging_test.rb` pins that.
+  #
+  # `web/` is the graph page's source — the parts
+  # lib/okf/render/graph/template.html.erb is built from. The built template
+  # ships and is all the gem reads; the parts would only ship the page twice.
+  # `test/unit/packaging_test.rb` pins that too.
   gemspec = File.basename(__FILE__)
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
     ls.readlines("\x0", chomp: true).reject do |f|
       (f == gemspec) ||
-        f.start_with?(*%w[bin/ Gemfile Rakefile .gitignore test/ .rubocop.yml AGENTS.md CLAUDE.md])
+        f.start_with?(*%w[bin/ Gemfile Rakefile .gitignore test/ web/ .rubocop.yml AGENTS.md CLAUDE.md])
     end
   end
   spec.bindir = "exe"

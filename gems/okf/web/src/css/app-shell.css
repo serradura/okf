@@ -1,0 +1,20 @@
+ /* ── app shell: rail + main ── */
+ #app{display:grid;grid-template-columns:76px 1fr;height:100vh;height:100dvh}
+ #rail{grid-column:1;background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px;overflow:hidden}
+ .rail-brand{width:34px;height:34px;margin:2px 0 10px;flex:none}
+ .rail-brand svg{width:34px;height:34px;display:block}
+ .rail-item{position:relative;width:60px;padding:9px 2px;border:0;background:none;border-radius:12px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--rail-ink);transition:background .15s,color .15s;font-family:inherit}
+ .rail-item .ri-ico svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ .rail-item .ri-lbl{font-size:10.5px;font-weight:500;letter-spacing:.005em}
+ .rail-item:hover{color:var(--rail-ink-hi);background:rgba(255,255,255,.06)}
+ .rail-item:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+ .rail-item.active{color:#fff}
+ .rail-item.active .ri-ico{color:var(--accent)}
+ .rail-item.active::before{content:"";position:absolute;left:-8px;top:50%;transform:translateY(-50%);width:3px;height:24px;border-radius:0 3px 3px 0;background:var(--accent);
+  transition:transform .18s cubic-bezier(.22,1,.36,1)}
+ .rail-sp{flex:1}
+ .rail-tools{display:flex;flex-direction:column;gap:6px;align-items:center}
+ .rail-tools .btn{color:var(--rail-ink);border-color:transparent;background:rgba(255,255,255,.05)}
+ .rail-tools .btn:hover{color:var(--rail-ink-hi);background:rgba(255,255,255,.1);border-color:transparent}
+

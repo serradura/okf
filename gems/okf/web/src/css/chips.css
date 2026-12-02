@@ -1,0 +1,38 @@
+ /* ── chips / badges ── */
+ .chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:12.5px;
+  color:var(--muted);background:var(--panel);border:1px solid var(--line);cursor:pointer;user-select:none;transition:.14s;font-family:inherit}
+ .chip:hover{color:var(--ink);border-color:var(--accent)}
+ .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+ .chip .dot{width:9px;height:9px;border-radius:50%} .chip .c{color:var(--faint);font-variant-numeric:tabular-nums}
+ .chip.on .c{color:rgba(255,255,255,.8)}
+ .badge{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--ink);
+  background:var(--line-2);border:1px solid var(--line);border-radius:7px;padding:3px 9px}
+ .badge .dot{width:8px;height:8px;border-radius:50%}
+ .status{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:5px;color:var(--muted);background:var(--line-2)}
+ /* §5.4's three, plus `shipped` — which this project used before the spec named
+    a vocabulary, and which stays styled because §4.1 lets a producer use any
+    value and requires a consumer to tolerate it. `stable` gets no rule because
+    it is never rendered: an absent status defaults to it, so badging it would
+    put a meaningless chip on every concept of every bundle. */
+ .status.draft{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+ .status.deprecated{color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+ .status.shipped{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+ /* §5.3's trust tiers — the third visual channel, after type colour and status.
+    Deliberately quieter than status: how much to believe a concept is a question
+    a reader asks *of* the card, where a deprecation is the card shouting. */
+ .tier{font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:2px 7px;border-radius:5px;
+  color:var(--muted);background:var(--line-2);border:1px solid var(--line)}
+ .tier.machine-confirmed{color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:transparent}
+ .tier.human-reviewed{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);border-color:transparent}
+ /* Past the expiry its own author declared (§5.5), judged against the viewer's
+    clock. Warn-coloured wherever it appears — a card's meta row, the trust line. */
+ .stale{color:var(--warn)}
+ /* The inspector's trust line: the chips under a concept's description. */
+ .meta-trust{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+ /* The two text members of the line, as opposed to the .tier/.status badges
+    that carry their own size. `.stale` has only a colour globally, so
+    without this it rendered at the panel's inherited size beside them. */
+ .meta-trust .gen,.meta-trust .stale{font-size:11.5px}
+ .meta-trust .gen{color:var(--faint)}
+ .tag{background:var(--line-2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:11px;color:var(--muted)}
+

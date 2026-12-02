@@ -19,11 +19,28 @@ resource: lib/okf/render/graph.rb
 | `lib/okf/server/hub/not_found.rb` | the 404 page: what was asked for, what exists, and the nearest match |
 | `lib/okf/server/runner.rb` | the built-in WEBrick to Rack bridge — no rackup file needed |
 
-The template itself is `graph/template.html.erb` beside `render/graph.rb`, and it
-is ~1,300 lines of inline JS and CSS. Both halves open with a section map; the JS
+The template itself is `graph/template.html.erb` beside `render/graph.rb`, about
+3,600 lines of inline JS and CSS. Both halves open with a section map; the JS
 one also names the three seams that actually couple the sections
 (`applyGraphFilter`, `setView`, the lazy caches). Read it before editing —
 `grep -n '── '` on the template prints the same list with live line numbers.
+
+# The template is built, and edited in its parts
+
+Nobody edits `template.html.erb` directly. It is built from `web/src`, one part
+per section banner — `html/` for the shell, `css/` and `js/` for the sections —
+and `web/build.rb` holds their order and the one rule that joins them. Order is
+load-bearing: a later stylesheet outranks an earlier one, and the script runs
+top to bottom in one scope.
+
+Edit a part, run `bundle exec rake web:build`, commit both.
+`test/unit/web_sources_test.rb` fails when the template and the parts
+disagree, or when a file under `web/src` is missing from the list, and `rake
+build` depends on `web:verify`, so a drifted template cannot be released. The
+built file carries a single ERB comment that says so. An ERB comment renders as
+nothing, so the page is the same bytes it was before the split. `web/` does not
+ship ([packaging](../design/packaging.md)): an installed gem reads the built
+template and never sees the parts.
 
 # One template, two modes
 
@@ -37,8 +54,9 @@ endpoints — which is why every browser spec runs twice, once against each.
 # The page stays self-contained, and two XSS defenses hold the line
 
 Only Cytoscape, marked and DOMPurify load from a CDN at boot; Mermaid, Panzoom,
-MiniSearch and the extra layout engines lazy-load on first use. No htmx, no
-bundler, no build step.
+MiniSearch and the extra layout engines lazy-load on first use. No htmx and no
+bundler. Nothing is built at install or render time: the only build step is
+`rake web:build` joining the parts, which runs in a checkout.
 
 Two defenses, and a new render path that skips either one reopens the hole:
 

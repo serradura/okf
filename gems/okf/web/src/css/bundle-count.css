@@ -1,0 +1,7 @@
+ /* ── bundle-count badge (hub only) ── */
+ #btn-switch{position:relative}
+ .swcount{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--accent);
+  color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;line-height:1}
+ .swcount[hidden]{display:none}
+ @keyframes swping{0%{box-shadow:0 0 0 0 rgba(226,30,30,.5)}100%{box-shadow:0 0 0 9px rgba(226,30,30,0)}}
+ .swcount:not([hidden]){animation:swping 1.6s ease-out .6s 4}

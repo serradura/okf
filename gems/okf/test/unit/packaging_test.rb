@@ -71,6 +71,18 @@ class OKF::PackagingTest < OKF::TestCase
       "that is not there. Reject both, or ship both."
   end
 
+  # web/ is the graph page's source: the parts lib/okf/render/graph/template.html.erb
+  # is built from (web/build.rb). The gem ships the built template, which is
+  # all OKF::Render::Graph reads; the parts are for someone editing the page.
+  # A new top-level directory ships unless the gemspec rejects it, so without
+  # the reject entry every part would go out twice — once inside the template,
+  # once loose beside it.
+  test "web/ does not ship, and the template built from it does" do
+    assert File.directory?(File.join(GEM_ROOT, "web/src")), "the template's source is missing from the checkout"
+    assert_empty spec.files.grep(%r{\Aweb/}), "web/ is in spec.files, so the published gem ships the template's parts"
+    assert_includes spec.files, "lib/okf/render/graph/template.html.erb", "the built template is not in spec.files"
+  end
+
   private
 
   def spec

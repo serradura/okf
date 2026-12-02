@@ -15,8 +15,16 @@ sources:
 # The list is subtractive
 
 `spec.files` comes from `git ls-files` run with `chdir:` into the gem's own
-directory, minus a reject list: `test/`, `bin/`, the Gemfile, the Rakefile,
-`.gitignore`, `.rubocop.yml`, `AGENTS.md`, `CLAUDE.md`, and the gemspec itself.
+directory, minus a reject list: `test/`, `bin/`, `web/`, the Gemfile, the
+Rakefile, `.gitignore`, `.rubocop.yml`, `AGENTS.md`, `CLAUDE.md`, and the
+gemspec itself.
+
+`web/` holds the graph page's source, the parts its template is built from
+([the server](../structure/the-server.md)). The built template ships under
+`lib/` and is all the gem reads. Shipping the parts as well would put the page
+in the gem twice, once assembled and once in pieces.
+`test/unit/packaging_test.rb` pins both halves: `web/` stays out, and the
+template stays in.
 
 Two consequences follow from it being subtractive rather than additive.
 Everything at the repository root is invisible to it, so a new *root* file needs

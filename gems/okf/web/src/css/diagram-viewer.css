@@ -1,0 +1,10 @@
+ /* ── fullscreen diagram viewer (Panzoom, lazy like Mermaid itself) ── */
+ #dgv{position:fixed;inset:0;z-index:80;background:var(--canvas)}
+ #dgv[hidden]{display:none}
+ #dgv-stage{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;display:flex;align-items:center;justify-content:center}
+ #dgv-stage:active{cursor:grabbing}
+ #dgv-pan{flex:none}
+ #dgv-pan svg{display:block;max-width:none}
+ .dgv-bar{position:absolute;top:14px;right:14px;display:flex;gap:8px;z-index:2}
+ .dgv-bar .btn{background:var(--panel);box-shadow:var(--shadow)}
+ .dgv-hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:12px;color:var(--faint);pointer-events:none}

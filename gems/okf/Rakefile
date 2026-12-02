@@ -246,6 +246,36 @@ end
 # not just a CI failure after the fact.
 task build: "skill:verify"
 
+# The graph page's template is built from the parts in web/src — web/build.rb
+# holds their order and the one rule that joins them. `web:build` writes the
+# template; `web:verify` and test/unit/web_sources_test.rb both fail when the
+# two disagree, and `build` depends on `web:verify` for the reason it depends
+# on `skill:verify`: a release with a drifted template becomes impossible
+# rather than a CI failure after the fact.
+namespace :web do
+  desc "Rebuild lib/okf/render/graph/template.html.erb from the parts in web/src"
+  task :build do
+    require_relative "web/build"
+
+    File.binwrite(WebSources::TARGET, WebSources.build)
+    puts "template.html.erb built from #{WebSources::PARTS.length} parts"
+  end
+
+  desc "Fail unless lib/okf/render/graph/template.html.erb is exactly what web/src builds"
+  task :verify do
+    require_relative "web/build"
+
+    built = WebSources.build
+    current = File.binread(WebSources::TARGET)
+    unless built == current
+      abort "template.html.erb has drifted from web/src (first at line #{WebSources.first_difference(built, current)}): " \
+            "edit the part under web/src, then run `bundle exec rake web:build`"
+    end
+  end
+end
+
+task build: "web:verify"
+
 # Bundler's `release:guard_clean` runs `git diff` with no pathspec, so it is
 # *repo-wide* regardless of the directory it runs from. In a monorepo that is the
 # right behaviour and a confusing one: a half-finished sibling gem, or an edited

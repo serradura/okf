@@ -1,0 +1,7 @@
+ /* ── the synthesized-map listing (inspector + files preview) ── */
+ .ix-listing{margin:10px 0 0;padding:0;list-style:none}
+ .ix-listing li{padding:3px 0;font-size:13.5px}
+ .ix-listing a{color:var(--accent-ink);text-decoration:none;cursor:pointer}
+ .ix-listing a:hover{text-decoration:underline}
+ .ix-listing .d{color:var(--muted)}
+

@@ -1,0 +1,23 @@
+ /* ── graph view ── */
+ .graph-body{display:grid;grid-template-columns:1fr var(--side-w);height:100%;min-height:0;
+  --side-w:var(--side-w-user,380px);transition:--side-w .22s cubic-bezier(.22,1,.36,1)}
+ .graph-body[data-side=hidden]{--side-w:0px}
+ /* the chevron is a preset, not a maximum — the resizer goes wider on demand,
+    so it splits the screen rather than burying the graph */
+ .graph-body[data-side=wide]{--side-w:50vw}
+ .graph-body.side-drag{transition:none}
+ #stage{position:relative;min-width:0;overflow:hidden;background:var(--canvas)}
+ #cy{position:absolute;inset:0}
+ .ghint{position:absolute;right:16px;bottom:14px;z-index:3;font-size:11px;color:var(--faint);pointer-events:none}
+ #side{position:relative;min-width:0;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+ .graph-body[data-side=hidden] #side{border-left:0}
+ /* drag handle on the panel's left edge (double-click resets the width) */
+ #side-resizer{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:col-resize;z-index:4;touch-action:none}
+ #side-resizer::after{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);opacity:0;transition:opacity .15s}
+ #side-resizer:hover::after,.graph-body.side-drag #side-resizer::after{opacity:.7}
+ .graph-body[data-side=hidden] #side-resizer{display:none}
+ #side-head{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid var(--line);flex:none}
+ #side-head .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin-right:auto}
+ #side-head .btn{width:30px;height:30px}
+ #side-body{padding:16px 18px;overflow:auto;flex:1}
+

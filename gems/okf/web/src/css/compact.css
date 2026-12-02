@@ -1,0 +1,82 @@
+ /* ── compact chrome for ≤768px (phones and portrait tablets): the rail becomes
+    a drawer behind ☰ and every topbar tool collapses into the ⚙ sheet. Wider
+    viewports — a rotated tablet included — fall back to the desktop layout;
+    the media query re-evaluates live, so rotation flips strategy on its own ── */
+ @media (max-width:768px){
+  #app{grid-template-columns:1fr}
+  #main{grid-column:1}
+  #rail{position:fixed;left:0;top:0;bottom:0;z-index:75;width:76px;transform:translateX(-100%);transition:transform .18s ease}
+  #app.nav-open #rail{transform:none;box-shadow:0 0 40px rgba(0,0,0,.4)}
+  #btn-menu{display:inline-grid}
+  #topbar{gap:8px;padding:10px 10px;position:relative;flex-wrap:nowrap}
+  .ident{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}
+  .ident .muted{display:none}
+  /* the bar keeps only ☰ · title · ⚙ — search and every control move into the
+     ⚙ sheet, on every view (stats has nothing to show, so no ⚙ there) */
+  #btn-controls{display:inline-grid}
+  #app[data-view=stats] #btn-controls{display:none}
+  #bar-tools{display:none}
+  #app.controls-open #bar-tools{display:flex;position:absolute;top:100%;left:0;right:0;z-index:55;
+   flex-direction:column;align-items:stretch;gap:9px;padding:10px 12px;
+   background:var(--panel);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+  #bar-tools .search{min-width:0;max-width:none;flex:1 1 auto} /* search spans the full sheet width */
+  #app.controls-open #graph-controls,#app.controls-open #file-controls{flex-wrap:wrap}
+  #app.controls-open #file-controls .combo{flex:1 1 44%;width:auto;min-width:130px}
+  /* Wrapping by whatever happened to fit left one icon orphaned on a line of its
+     own. The two controls carrying words take a column each, so the first line
+     is two even halves; the icon buttons then get a line to themselves.
+     Centred, because that line is the only one that does not fill the width —
+     Filters and the layout select are 50% each and reach both edges, so a
+     left-aligned icon row hung off the left with a pool of dead space to its
+     right, reading as a layout accident rather than a row. (`justify-content`
+     was simply never set: the comment here used to claim the icons spread
+     across the line, and they never did.) The first line is unaffected — its
+     two items already fill it, so there is no free space to distribute. */
+  #app.controls-open #graph-controls{gap:8px;justify-content:center}
+  #app.controls-open #graph-controls>#btn-filters,
+  #app.controls-open #graph-controls>.selwrap{flex:1 1 calc(50% - 4px);min-width:0}
+  /* the select has to grow with its wrapper. Stretching only the wrapper left
+     the control at its natural width with the chevron pinned to the wrapper's
+     far edge — a chevron floating over dead space, and every click on it lost. */
+  #app.controls-open #graph-controls>.selwrap>#layout{width:100%}
+  /* the graph inspector takes the whole viewport — the ✕ closes it; widening,
+     drag-resizing, and the topbar panel toggle have no job at this size
+     (grid-template beats the resizer's inline --side-w) */
+  .graph-body[data-side=default],.graph-body[data-side=wide]{grid-template-columns:0 1fr}
+  #side{border-left:0}
+  #side-widen,#side-resizer,#btn-panel{display:none}
+  /* the files view stacks: list on top, reader below — side-by-side panes
+     don't survive a phone width */
+  .files-grid{grid-template-columns:1fr;grid-template-rows:minmax(0,42%) minmax(0,1fr)}
+  .ftree{border-right:0;border-bottom:1px solid var(--line)}
+  #ftree-resizer{display:none}
+  .fp-body{padding:16px 14px}
+  /* "Open in graph" shrinks to its icon — the label steals a third of the
+     reader header on a phone (tooltip and aria-label carry the name) */
+  #fp-graph .fpg-lbl{display:none}
+  #fp-graph{width:34px;padding:0;flex:none}
+  /* the list collapses to its tab bar so the reader gets the screen — picking
+     a file collapses it, picking a tab brings it back */
+  #ftree-min{display:inline-grid}
+  .files-grid.tree-min{grid-template-rows:auto minmax(0,1fr)}
+  .files-grid.tree-min .ftree-list{display:none}
+ }
+ /* The card's branch is wider than the chrome's above. A portrait tablet keeps
+    the rail and the desktop topbar — it has the room — but 0-width-stage is its
+    bug too, and a bottom card is the right gesture on any touch screen held
+    upright. Landscape at the same size matches neither and keeps the inspector.
+    Written twice, here and as MOBILE_MQ in the JS, because neither language can
+    read the other: they are one decision, so keep them identical. */
+ @media (max-width:768px),(max-width:1024px) and (orientation:portrait){
+  #preview.up{display:flex}
+  /* the inspector's controls have no job on this branch — the panel they toggle
+     can only ever show its "Select a concept…" placeholder, because show() is
+     what fills it and show() never runs here */
+  #btn-panel,#side-widen,#side-resizer{display:none}
+ }
+ /* on a portrait tablet the rail is still on screen (it only folds at 768px), so
+    the card starts where the rail ends — one that buried Stats under itself
+    would be the takeover again, just shorter */
+ @media (min-width:769px) and (max-width:1024px) and (orientation:portrait){
+  #preview{left:76px;border-top-left-radius:16px}
+ }

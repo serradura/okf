@@ -1,0 +1,15 @@
+ /* ── filters slide-over (graph + catalog) ── */
+ .slideover{position:absolute;top:0;right:0;bottom:0;width:300px;max-width:82%;z-index:6;background:var(--panel);
+  border-left:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;
+  transform:translateX(100%);transition:transform .2s cubic-bezier(.22,1,.36,1)}
+ .slideover.open{transform:none}
+ .slideover .fhead{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+ .slideover .fhead h3{font-size:13px;font-weight:600;margin-right:auto}
+ .slideover .fbody{padding:14px;overflow:auto;flex:1}
+ .slideover .fgroup{margin-bottom:18px}
+ .slideover .fgroup h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin:0 0 9px}
+ .slideover .fchips{display:flex;flex-wrap:wrap;gap:6px}
+ .cat-types{align-items:center;gap:10px} .cat-types #cat-types{display:flex;flex-wrap:wrap;gap:7px}
+ .link{background:none;border:0;color:var(--accent-ink);font:inherit;font-size:12.5px;cursor:pointer;padding:0;font-weight:500}
+ .link:hover{text-decoration:underline}
+

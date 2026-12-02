@@ -1,0 +1,10 @@
+ /* ── tablet and up: the panes stay side-by-side, but the same chevron folds
+    the whole list column into a slim strip so the reader takes the width ── */
+ @media (min-width:769px){
+  #ftree-min{display:inline-grid}
+  #ftree-min svg{transform:rotate(90deg)}
+  .files-grid.tree-min #ftree-min svg{transform:rotate(-90deg)}
+  .files-grid.tree-min{grid-template-columns:auto 1fr}
+  .files-grid.tree-min .ftree-list,.files-grid.tree-min .ftabs,.files-grid.tree-min #ftree-resizer{display:none}
+ }
+ @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
