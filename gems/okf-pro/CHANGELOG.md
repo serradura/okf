@@ -4,6 +4,14 @@ All notable changes to okf-pro are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this gem uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **The `okf` floor moves to 2.2.1**, the kernel this gem now develops against.
+  `test/unit/gemspec_test.rb` makes the floor follow every okf bump. Nothing in
+  this gem changed for it, and the published 1.2.0 keeps working on okf 2.2.0.
+
 ## [1.2.0] - 2026-08-30
 
 ### Changed

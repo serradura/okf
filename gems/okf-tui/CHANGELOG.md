@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **The `okf` floor moves to 2.2.1**, the kernel this gem now develops against.
+  `test/unit/gemspec_test.rb` makes the floor follow every okf bump. Nothing in
+  this gem changed for it, and the published 1.1.0 keeps working on okf 2.2.0.
+
 ## [1.1.0] - 2026-08-22
 
 ### Added
