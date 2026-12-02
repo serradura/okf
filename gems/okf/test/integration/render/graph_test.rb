@@ -26,7 +26,7 @@ class OKF::Render::GraphTest < OKF::TestCase
     assert_includes html, "Demo"
     assert_includes html, %("id":"a")
     assert_includes html, %("source":"a")
-    nodes = JSON.parse(html[/const NODES=(\[.*?\]), EDGES=/m, 1])
+    nodes = page_boot(html)["nodes"]
     assert_equal [ %w[id title] ], nodes.map { |n| n.keys.sort }.uniq, "nodes ship lean — id + title only"
     refute_includes html, "x" * 5000, "a concept body is never embedded"
   end
@@ -41,19 +41,59 @@ class OKF::Render::GraphTest < OKF::TestCase
     assert_includes html, "dompurify", "DOMPurify sanitizes each fetched body before render"
     assert_includes html, "DOMPurify.sanitize(marked.parse(text))", "the body render passes through the sanitizer"
     refute_includes html, "htmx", "htmx was dropped — the page fetches bodies with fetch()"
-    assert_includes html, %(NODE_ENDPOINT="node")
-    assert_includes html, %(META_ENDPOINT="node/meta")
+    boot = page_boot(html)
+    assert_equal [ "node", "node/meta" ], [ boot["nodeEndpoint"], boot["metaEndpoint"] ]
   end
 
   test "inlines the type and tag indexes for client-side colour and filtering" do
     write("a.md", "---\ntype: Note\ntitle: A\ntags: [x, y]\n---\n\nz\n")
 
-    html = render
-    types = JSON.parse(html[/TYPES=(\{.*?\}), TAGS=/m, 1])
-    tags = JSON.parse(html[/TAGS=(\{.*?\});/m, 1])
+    boot = page_boot(render)
 
-    assert_equal({ "Note" => [ "a" ] }, types)
-    assert_equal(%w[x y], tags.keys.sort)
+    assert_equal({ "Note" => [ "a" ] }, boot["types"])
+    assert_equal(%w[x y], boot["tags"].keys.sort)
+  end
+
+  # The value reaching the page is pinned by the CLI tests; this is the other
+  # half — that the one boot value drives both places a layout shows.
+  test "the boot layout drives both the first layout and the picker" do
+    write("a.md", "---\ntype: Note\ntitle: A\n---\n\nx\n")
+
+    html = render(layout: "grid")
+
+    assert_equal "grid", page_boot(html)["layout"]
+    assert_includes html, "layout:{name:LAYOUT,animate:false", "cytoscape boots on it"
+    assert_includes html, "layoutSel.value=LAYOUT;", "and the picker shows it"
+  end
+
+  test "the page boots from one JSON element carrying every server-side value" do
+    write("a.md", "---\ntype: Note\ntitle: A\ntags: [x]\n---\n\n[B](b.md)\n")
+    write("b.md", "---\ntype: Note\ntitle: B\n---\n\nx\n")
+
+    boot = page_boot(render(title: "Demo"))
+
+    assert_equal %w[bundle edgeCut edges embed hubPath layout manageRoot manageToken map maxSize metaEndpoint
+                    minSize nodeEndpoint nodes searchEndpoint selfSlug siblings tags types], boot.keys.sort
+    assert_equal "Demo", boot["bundle"]
+    assert_equal "cose", boot["layout"]
+    assert_equal false, boot["map"]
+    assert_equal [ OKF::Render::Graph::MIN_SIZE, OKF::Render::Graph::MAX_SIZE ], [ boot["minSize"], boot["maxSize"] ]
+    assert_nil boot["embed"], "server mode: the getters fetch"
+  end
+
+  # The CLI checks a layout against LAYOUTS before it gets here, and nobody
+  # checks an endpoint at all — a host mounting the Rack app names its own. The
+  # page's escaping cannot lean on either: these reach the page through the same
+  # </script>-escaped JSON as the bundle's own data.
+  test "values only a library caller sets are script-escaped too — a layout or an endpoint cannot break out" do
+    write("a.md", "---\ntype: Note\ntitle: A\n---\n\nx\n")
+    breakout = "x'</script><script>alert(1)</script>"
+
+    html = render(layout: breakout, node_endpoint: breakout, meta_endpoint: breakout)
+
+    refute html.include?("<script>alert(1)"), "a raw breakout never reaches the page"
+    boot = page_boot(html)
+    assert_equal [ breakout ] * 3, [ boot["layout"], boot["nodeEndpoint"], boot["metaEndpoint"] ]
   end
 
   test "escaping neutralizes a </script> breakout in node data" do
@@ -74,7 +114,7 @@ class OKF::Render::GraphTest < OKF::TestCase
 
     html = render
 
-    assert_includes html, "const EMBED=null;"
+    assert_nil page_boot(html)["embed"]
     refute_includes html, "x" * 5000, "server mode embeds no body"
   end
 
@@ -84,8 +124,7 @@ class OKF::Render::GraphTest < OKF::TestCase
 
     html = render(embed: payload)
 
-    assert_includes html, "const EMBED={"
-    refute_includes html, "const EMBED=null;"
+    assert_kind_of Hash, page_boot(html)["embed"]
     assert_includes html, "BAKEDBODYMARK", "the body is embedded for offline render"
     assert_includes html, "DOMPurify.sanitize(marked.parse(text))", "embedded bodies still route through the sanitizer"
   end
@@ -144,7 +183,7 @@ class OKF::Render::GraphTest < OKF::TestCase
 
     # index.md is reserved: it is not a concept, and the page must not be the
     # place that quietly decides otherwise. These nodes exist on the canvas only
-    nodes = JSON.parse(html[/const NODES=(\[.*?\]), EDGES=/m, 1])
+    nodes = page_boot(html)["nodes"]
     assert_empty nodes.select { |n| n["id"].to_s.include?("index") }, "no index row enters the node payload"
     assert_includes html, "cy.add({group:'nodes',classes:'ix'", "they are added to the canvas directly"
     # a type or tag filter is a statement about concepts; a map answers neither
@@ -239,7 +278,7 @@ class OKF::Render::GraphTest < OKF::TestCase
 
     # `(root)` and `/` are what a filesystem calls it, not what a reader does —
     # the bundle already has a name in the header, and that is the orientation
-    assert_includes html, %(const BUNDLE="minifts/.okf";), "the name reaches the client, script-escaped"
+    assert_equal "minifts/.okf", page_boot(html)["bundle"], "the name reaches the client"
     assert_includes html, "const name=dir==='.'?esc(BUNDLE):", "the tree's root row wears it"
     assert_includes html, "const label=d.dir==='.'?BUNDLE:", "so does the inspector's directory map"
     assert_includes html, "title:d?d.split('/').pop()+'/':BUNDLE", "and file-tree mode's root node"
@@ -649,8 +688,7 @@ class OKF::Render::GraphTest < OKF::TestCase
     html = OKF::Render::Graph.static(OKF::Bundle::Folder.load(@tmpdir), title: "Demo")
 
     assert_includes html, "<!doctype html"
-    assert_includes html, "const EMBED={"
-    refute_includes html, "const EMBED=null;"
+    assert_kind_of Hash, page_boot(html)["embed"]
     assert_includes html, "The orders body.", "bodies the live server would fetch are baked in"
     assert_includes html, %("bodies":)
     assert_includes html, %("catalog":)

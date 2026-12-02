@@ -30,8 +30,24 @@ There are two data paths into the page, and each carries its own guard:
 
 | Path                                               | Handling                                                                                     | Safe?                                                        |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Graph data **inlined** into the page               | through `json_for_script`, which escapes `<`                                                 | yes — it cannot break out of its `<script>`                  |
+| Graph data **inlined** into the page               | one JSON element (`boot_json`), through `json_for_script`, which escapes `<`                 | yes — it cannot break out of its element                     |
 | Concept bodies **fetched** on demand (`/node?id=`) | `marked` renders the Markdown, then `DOMPurify.sanitize` scrubs it before it reaches the DOM | yes — scripts, handlers, and `javascript:` URLs are stripped |
+
+Every value the script reads arrives in that one element, a
+`<script type="application/json" id="okf-boot">` the page parses once, and
+nothing in the script itself is interpolated. Before that, the initial layout
+and the two endpoints were written straight into the script. The CLI checks a
+layout against its list, but a host mounting the Rack app passes both as it
+likes, and a `</script>` in either broke out. They now take the same escape as
+a title, and a test pins that a layout or an endpoint cannot break out.
+
+The template's own text can close the element too. The script is inlined from
+parts ([the server](../structure/the-server.md)), and the HTML parser ends a
+`<script>` at the first `</script>` it meets, comment or not. One part's
+comment once said exactly that and cut the page's script in two, with every
+check that reads a part on its own still green. `test/unit/web_sources_test.rb`
+now refuses a JS part containing `</script` and a CSS part containing
+`</style`.
 
 The description and the §5 trust line shown in the inspector take a third path,
 and it moved when `/node/meta` became JSON. The server no longer sends a

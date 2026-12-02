@@ -17,7 +17,7 @@ module ByRegistry
         assert_equal 0, result.status
         assert_empty result.err
         assert_match(/\A<!doctype html><html lang="en">/, result.out)
-        assert_match(/const EMBED=\{"catalog":/, result.out, "the whole bundle is baked in")
+        assert_kind_of Hash, page_boot(result.out)["embed"], "the whole bundle is baked in"
         assert_match(/<title>OKF · fixtures\/conformant<\/title>/, result.out,
           "the default title is the parent/bundle dir name — a ref does not retitle the page")
         refute_match(/@conformant/, result.out, "render echoes the ref nowhere at all")
@@ -78,11 +78,10 @@ module ByRegistry
           result = okf("render", "@minimal", "--layout", layout)
 
           assert_equal 0, result.status, "--layout #{layout} is valid"
-          assert_match(/layout:\{name:'#{layout}',animate:false/, result.out, "cytoscape boots on #{layout}")
-          assert_match(/layoutSel\.value='#{layout}';/, result.out, "and the picker shows it")
+          assert_equal layout, page_boot(result.out)["layout"], "the page boots on #{layout}"
         end
 
-        assert_match(/layoutSel\.value='cose';/, okf("render", "@minimal").out, "cose is the default")
+        assert_equal "cose", page_boot(okf("render", "@minimal").out)["layout"], "cose is the default"
       end
     end
 

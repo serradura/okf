@@ -265,7 +265,7 @@ class OKF::Server::HubWritesTest < OKF::TestCase
 
     get "/b/alpha/"
 
-    assert_includes last_response.body, "MANAGE_TOKEN=null"
+    assert_nil page_boot(last_response.body)["manageToken"]
     refute_includes last_response.body, @app.send(:token), "the page carries no credential it cannot use"
   end
 

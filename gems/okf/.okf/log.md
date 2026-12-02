@@ -21,6 +21,17 @@
 
 ## 2026-12-02
 
+* **Change**: the graph page boots from one JSON element. Every server-side
+  value the script reads is written by `boot_json` into
+  `<script type="application/json" id="okf-boot">`, so the JS parts carry no
+  ERB and each parses on its own ([the server](structure/the-server.md)). The
+  initial layout and the two endpoints had been written raw into the script, so
+  a host mounting the Rack app could break out through either. They now take
+  the same escape as a title
+  ([server trust boundary](design/server-trust-boundary.md)). A test also
+  refuses a part that says `</script` or `</style`, after a comment did exactly
+  that during this change. Tests read boot state through `page_boot`
+  ([the harness](testing/the-harness.md)).
 * **Change**: the graph page's template is
   [built from per-section parts](structure/the-server.md) under `web/src`,
   joined in the order `web/build.rb` lists by `rake web:build`. It was cut at

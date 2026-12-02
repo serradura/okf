@@ -673,8 +673,8 @@ that sends no `Accept-Encoding` (plain `curl`) still gets an identity response.
 
 # Trust boundary
 
-Both paths into the page are guarded. Inlined data goes through `json_for_script`,
-which escapes `<` so it cannot break out of its `<script>`; each fetched body is
+Both paths into the page are guarded. Inlined data rides in one JSON element
+through `json_for_script`, which escapes `<` so it cannot break out; each fetched body is
 run through `DOMPurify.sanitize(marked.parse(...))`, which strips any script or
 handler before it reaches the DOM. See the
 [server trust boundary](../design/server-trust-boundary.md) for what that does and

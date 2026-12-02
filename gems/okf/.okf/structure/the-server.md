@@ -33,9 +33,18 @@ and `web/build.rb` holds their order and the one rule that joins them. Order is
 load-bearing: a later stylesheet outranks an earlier one, and the script runs
 top to bottom in one scope.
 
+The JS parts carry no ERB. Every server-side value reaches the script through
+one `<script type="application/json" id="okf-boot">` element, which `payload.js`
+parses into the constants the rest of the script reads (`NODES`, `EMBED`,
+`LAYOUT`…). So each JS part is plain JavaScript a parser can read on its own,
+and ERB stays in the html parts, where the markup needs it. No JS part may
+contain `</script`, and no CSS part `</style`, not even in a comment: the HTML
+parser would end the element there.
+
 Edit a part, run `bundle exec rake web:build`, commit both.
 `test/unit/web_sources_test.rb` fails when the template and the parts
-disagree, or when a file under `web/src` is missing from the list, and `rake
+disagree, when a file under `web/src` is missing from the list, or when a part
+breaks either rule above, and `rake
 build` depends on `web:verify`, so a drifted template cannot be released. The
 built file carries a single ERB comment that says so. An ERB comment renders as
 nothing, so the page is the same bytes it was before the split. `web/` does not
@@ -61,7 +70,8 @@ bundler. Nothing is built at install or render time: the only build step is
 Two defenses, and a new render path that skips either one reopens the hole:
 
 * **`json_for_script`** escapes `<` so inlined data cannot break out of its
-  `<script>` — `LT_ESCAPE` is that literal.
+  element — `LT_ESCAPE` is that literal. Every value the script reads goes
+  through it, in one JSON element written by `boot_json`.
 * **`DOMPurify.sanitize(marked.parse(...))`** runs on every fetched body before
   it reaches `innerHTML`.
 

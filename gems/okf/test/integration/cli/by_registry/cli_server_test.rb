@@ -101,7 +101,7 @@ module ByRegistry
 
           assert_equal 0, result.status, layout
           _status, _headers, page = get_page(booted_app(booted.first))
-          assert_match(/layoutSel\.value='#{layout}';/, page, layout)
+          assert_equal layout, page_boot(page)["layout"], layout
         end
       end
     end

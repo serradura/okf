@@ -43,7 +43,7 @@ module ByDir
       app = booted_app(booted.first)
 
       _status, _headers, page = get_page(app)
-      assert_match(/const SEARCH_ENDPOINT="search"/, page)
+      assert_equal "search", page_boot(page)["searchEndpoint"]
 
       status, _headers, body = app.call(
         "REQUEST_METHOD" => "GET", "PATH_INFO" => "/search", "QUERY_STRING" => "q=orders",
@@ -111,7 +111,7 @@ module ByDir
 
         assert_equal 0, result.status, layout
         _status, _headers, page = get_page(booted_app(booted.first))
-        assert_match(/layoutSel\.value='#{layout}';/, page, layout)
+        assert_equal layout, page_boot(page)["layout"], layout
       end
     end
 
@@ -119,7 +119,7 @@ module ByDir
       _result, booted = okf_server(fixture("minimal"), fixture("conformant"), "--layout", "grid")
       _status, _headers, page = get_page(booted_app(booted.first), "/b/minimal/")
 
-      assert_match(/layoutSel\.value='grid';/, page)
+      assert_equal "grid", page_boot(page)["layout"]
     end
 
     test "an unknown --layout is a usage error that never reaches the runner" do

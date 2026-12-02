@@ -142,7 +142,7 @@ class OKF::Server::HubSearchTest < OKF::TestCase
   test "each bundle page carries the relative endpoint that reaches it" do
     get "/b/orders/"
 
-    assert_includes last_response.body, %(SEARCH_ENDPOINT="../../search")
+    assert_equal "../../search", page_boot(last_response.body)["searchEndpoint"]
   end
 
   test "an empty hub answers /search with an empty result rather than 404ing" do

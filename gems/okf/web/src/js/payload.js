@@ -42,33 +42,41 @@
    test:browser`. Run it before and after editing this file; it drives the
    real page in Chromium and fails on any error the page throws.
    ═════════════════════════════════════════════════════════════════════════ */
-const NODES=<%= nodes_json %>, EDGES=<%= edges_json %>, TYPES=<%= types_json %>, TAGS=<%= tags_json %>;
+/* Every server-side value arrives in one JSON element, written and escaped
+   against a closing script tag by OKF::Render::Graph#boot_json; each constant
+   below is one of its keys. Nothing in the script is interpolated, so a value
+   can reach it only through this parse. */
+const BOOT=JSON.parse(document.getElementById('okf-boot').textContent);
+const NODES=BOOT.nodes, EDGES=BOOT.edges, TYPES=BOOT.types, TAGS=BOOT.tags;
 /* Index-aligned with EDGES: the cut each link survives (OKF::Bundle::Skeleton).
    Read once, at boot, to lay the graph out on its strongest links first — which
    is earlier than any fetch could answer, and the whole reason it is inlined
    rather than served from /skeleton with the arcs. */
-const EDGE_CUT=<%= edge_cuts_json %>;
-const NODE_ENDPOINT=<%= @node_endpoint.to_json %>, META_ENDPOINT=<%= @meta_endpoint.to_json %>;
-const BUNDLE=<%= name_json %>;
+const EDGE_CUT=BOOT.edgeCut;
+const NODE_ENDPOINT=BOOT.nodeEndpoint, META_ENDPOINT=BOOT.metaEndpoint;
+const BUNDLE=BOOT.bundle;
+/* Where the page starts: the layout `--layout` named, and whether `--map` asked
+   for the Map view. Boot states, not modes — the reader can change both. */
+const LAYOUT=BOOT.layout, OPEN_IN_MAP=BOOT.map;
 const CATALOG_ENDPOINT="catalog",INDEX_ENDPOINT="index",LOG_ENDPOINT="log";
 /* The hub's bundle switcher (⌘/Ctrl-K). SIBLINGS is empty for a standalone
    server and for `okf render`, so a single bundle or a static file offers none. */
-const SIBLINGS=<%= siblings_json %>, SELF_SLUG=<%= self_slug_json %>, HUB_PATH=<%= hub_path_json %>;
+const SIBLINGS=BOOT.siblings, SELF_SLUG=BOOT.selfSlug, HUB_PATH=BOOT.hubPath;
 /* The hub's cross-bundle search, mount-relative — null for a standalone server
    and for `okf render`, where there is no set of bundles to search. */
-const SEARCH_ENDPOINT=<%= search_endpoint_json %>;
+const SEARCH_ENDPOINT=BOOT.searchEndpoint;
 /* The hub root, mount-relative — where the Bundles panel reads /bundles and
    posts /registry/<verb>. Null for a standalone server and for `okf render`,
    and that null is the gate: neither has a registry behind it, so neither ever
    shows the ⚙. MANAGE_TOKEN is null wherever a write would be refused anyway
    (a read-only bind, an ephemeral set), so the page holds no credential it
    cannot use — and the panel reads that null to explain itself. */
-const MANAGE_ROOT=<%= manage_root_json %>, MANAGE_TOKEN=<%= manage_token_json %>;
+const MANAGE_ROOT=BOOT.manageRoot, MANAGE_TOKEN=BOOT.manageToken;
 /* null when served live (`okf server`) — the getters below fetch the endpoints
    above. `okf render` injects a payload {catalog,index,logs,bodies,sources}, and every
    getter resolves from it instead (the /node/meta trust line composed from the
    catalog row), so one file needs no server and the endpoint consts above go inert. */
-const EMBED=<%= embed_json %>;
+const EMBED=BOOT.embed;
 /* Full-text search state (MiniSearch, lazy — built on first search). One ranked
    index behind the search box for the graph, catalog and files views. It indexes
    title/id/type/tags/description in every mode, plus each concept body and its
@@ -83,7 +91,7 @@ const EMBED=<%= embed_json %>;
 const FT_FIELDS=['title','id','type','tags','description'].concat(EMBED?['body','sources']:[]);
 let _MiniSearch=null,ftIndex=null,ftBuilding=null;
 const descOf={};
-const MIN=<%= OKF::Render::Graph::MIN_SIZE %>, MAX=<%= OKF::Render::Graph::MAX_SIZE %>;
+const MIN=BOOT.minSize, MAX=BOOT.maxSize;
 const PALETTE=["#6E56CF","#D97757","#22C55E","#3B82F6","#EAB308","#EC4899","#14B8A6","#F97316","#A855F7","#0EA5E9","#84CC16","#EF4444","#64748B"];
 const root=document.documentElement;
 const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));

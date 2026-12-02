@@ -346,7 +346,7 @@ module ByDir
       out = File.join(@out_dir, "#{File.basename(dir)}.html")
       result = okf("render", dir, "-o", out)
       assert_equal 0, result.status, result.err
-      JSON.parse(read_utf8(out)[/const EMBED=(\{.*?\});\n/m, 1])
+      page_boot(read_utf8(out))["embed"]
     end
   end
 end

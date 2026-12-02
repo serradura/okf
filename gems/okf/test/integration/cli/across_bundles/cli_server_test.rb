@@ -419,7 +419,7 @@ module AcrossBundles
 
         [ "/b/minimal/", "/b/rooted/" ].each do |mount|
           _status, _headers, page = get_page(hub, mount)
-          assert_match(/layoutSel\.value='#{layout}';/, page, "#{layout} at #{mount}")
+          assert_equal layout, page_boot(page)["layout"], "#{layout} at #{mount}"
         end
       end
     end

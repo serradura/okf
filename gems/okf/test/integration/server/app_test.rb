@@ -34,7 +34,7 @@ class OKF::Server::AppTest < OKF::TestCase
     assert_equal 200, last_response.status
     assert_match %r{text/html}, last_response.content_type
     assert_includes last_response.body, "<!doctype html"
-    nodes = JSON.parse(last_response.body[/const NODES=(\[.*?\]), EDGES=/m, 1])
+    nodes = page_boot(last_response.body)["nodes"]
     assert_equal [ %w[id title] ], nodes.map { |n| n.keys.sort }.uniq
     refute_includes last_response.body, "The orders body."
   end
@@ -273,14 +273,14 @@ class OKF::Server::AppTest < OKF::TestCase
   test "an embedded app advertises no search endpoint by default" do
     get "/"
 
-    assert_match(/const SEARCH_ENDPOINT=null/, last_response.body)
+    assert_nil page_boot(last_response.body)["searchEndpoint"]
   end
 
   test "a caller that knows where it is mounted names the endpoint, and the page offers it" do
     @app = OKF::Server::App.new(OKF::Bundle::Folder.load(@tmpdir), title: "Demo", search_endpoint: "search")
     get "/"
 
-    assert_match(/const SEARCH_ENDPOINT="search"/, last_response.body)
+    assert_equal "search", page_boot(last_response.body)["searchEndpoint"]
   end
 
   # The route is not gated on the advertisement: an embedder that names no

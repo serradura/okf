@@ -22,4 +22,29 @@ class OKF::WebSourcesTest < OKF::TestCase
   test "PARTS names every file under web/src, and only those" do
     assert_equal WebSources.files, WebSources::PARTS.sort
   end
+
+  # A JS part is inlined inside <script> and a CSS part inside <style>, and the
+  # HTML parser ends either element at the first matching end tag, wherever it
+  # sits: in a string, in a comment, anywhere. One part saying "</script>" in a
+  # comment cut the page's script in two, and every check that reads a part on
+  # its own — a JS parser included — passes it.
+  test "no part closes the element it is inlined into — not even in a comment" do
+    closers = { "js/" => "</script", "css/" => "</style" }
+    closing = WebSources::PARTS.select do |part|
+      closer = closers.find { |prefix, _| part.start_with?(prefix) }
+      closer && File.read(File.join(WebSources::ROOT, part), encoding: "UTF-8").downcase.include?(closer[1])
+    end
+    assert_empty closing
+  end
+
+  # Server-side values reach the script through one JSON element
+  # (OKF::Render::Graph#boot_json), so every JS part is plain JavaScript that a
+  # parser or a bundler can read on its own. ERB stays in the html parts, where
+  # the markup needs it.
+  test "no JS part carries an ERB tag — server values reach the script through the boot JSON" do
+    tagged = WebSources::PARTS.grep(%r{\Ajs/}).select do |part|
+      File.read(File.join(WebSources::ROOT, part), encoding: "UTF-8").include?("<%")
+    end
+    assert_empty tagged
+  end
 end

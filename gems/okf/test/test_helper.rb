@@ -79,5 +79,15 @@ module OKF
       yield
       assert true
     end
+
+    # The graph page's boot payload, parsed: the one JSON element every
+    # server-side value reaches the script through (OKF::Render::Graph#boot_json).
+    # A test reads boot state here instead of grepping the script for a
+    # constant, so it pins the value and not how the page happens to spell it.
+    def page_boot(html)
+      json = html[%r{<script type="application/json" id="okf-boot">(.*?)</script>}m, 1]
+      flunk "the page carries no okf-boot element" unless json
+      JSON.parse(json)
+    end
   end
 end

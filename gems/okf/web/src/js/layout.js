@@ -39,5 +39,5 @@ function layoutOpts(name){const base={animate:animateMode(),padding:40,nodeOverl
  return{...base,name};}
 async function runLayout(name){if(await ensureLayout(name))cy.layout(layoutOpts(name)).run();else layoutSel.value='cose';}
 layoutSel.onchange=e=>{if(clustered)return;runLayout(e.target.value);};
-layoutSel.value='<%= @layout %>';
+layoutSel.value=LAYOUT;
 

@@ -33,7 +33,7 @@ const bootSplit=(()=>{
  return {first:first,rest:rest};})();
 const cy=cytoscape({container:document.getElementById('cy'),minZoom:MIN_ZOOM,maxZoom:1.6,wheelSensitivity:.2,
  elements:[...NODES.map(n=>({data:{id:n.id,title:n.title,c:color[typeOf[n.id]||'Untyped']||'#64748b',sz:szOf(n.id)}})),...bootSplit.first],
- style:styleSheet(),layout:{name:'<%= @layout %>',animate:false,nodeRepulsion:9000,idealEdgeLength:170,padding:40,nodeOverlap:24,avoidOverlap:true,spacingFactor:1.2,nodeDimensionsIncludeLabels:true}});
+ style:styleSheet(),layout:{name:LAYOUT,animate:false,nodeRepulsion:9000,idealEdgeLength:170,padding:40,nodeOverlap:24,avoidOverlap:true,spacingFactor:1.2,nodeDimensionsIncludeLabels:true}});
 /* Next frame, not next tick: the boot layout finished inside the constructor
    above (animate:false), so the only thing still owed is a paint, and yielding
    one frame is what buys the reader the early picture this whole split is for. */

@@ -46,6 +46,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clickjacking. It also refuses images from other hosts, so a badge or picture
   a concept body links from elsewhere no longer shows. Every response also
   sends `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
+- **A layout or an endpoint handed to the renderer can no longer break out of
+  the graph page's script.** The initial layout given to `OKF::Server::App` or
+  `OKF::Render::Graph`, and the node and meta endpoints given to
+  `OKF::Render::Graph`, were written into the script without the `</script>`
+  escape the bundle's own data takes. `okf server` and `okf render` were not
+  exposed, because the CLI checks `--layout` against its list. A host mounting
+  the Rack app with a layout taken from a request was. Every value the script
+  reads now arrives in one JSON element under the same escape.
 
 ## [2.2.1] - 2026-12-02
 

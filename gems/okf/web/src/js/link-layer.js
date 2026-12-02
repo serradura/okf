@@ -37,7 +37,7 @@
    an explicit request outranks the heuristic. */
 const THICKET_DEGREE=6;
 const denseGraph=!!EDGE_CUT&&EDGE_CUT.length===EDGES.length&&NODES.length>0&&(2*EDGES.length/NODES.length)>=THICKET_DEGREE;
-let linkMode=(denseGraph&&!<%= map_json %>)?'spine':'all';
+let linkMode=(denseGraph&&!OPEN_IN_MAP)?'spine':'all';
 const linksSeg=document.getElementById('links');
 const linkBtns=[ ...linksSeg.querySelectorAll('[data-links]') ];
 /* The markup checks `all`; if density opened us elsewhere, move the check to
@@ -93,6 +93,6 @@ linksSeg.onkeydown=e=>{const i=linkBtns.indexOf(document.activeElement);if(i<0)r
    bundle under the split floor did not, so apply it here, on the same deferred
    frame and for the same TDZ reason. --map wins and needs no separate spine
    pass: `none` hides strictly more. */
-if(<%= map_json %>)requestAnimationFrame(()=>{setLinks('none');setClustered(true);});
+if(OPEN_IN_MAP)requestAnimationFrame(()=>{setLinks('none');setClustered(true);});
 else if(denseGraph)requestAnimationFrame(linkVisibility);
 
