@@ -65,8 +65,9 @@ the path exists and its resolved location stays inside the root. A pointer is
 reported missing only when nothing in the bundle is at its path: a file behind
 a directory link, under a hidden path, or a directory itself still opens, and
 is just not the inventory's to list, while a file whose link leads out of the
-root is missing, as the reader treats it. The leading-slash hint asks the same
-question of the root spelling. A pointer that escapes the root is not
+root is missing, as the reader treats it. The leading-slash hint names only a
+file the inventory lists: the disk would also answer for a directory, or for a
+`..` spelling that climbs out and back in, and neither is a fix to suggest. A pointer that escapes the root is not
 reported as dangling, since it names nothing in this bundle, and every pointer
 is cleaned of `.` and `..` before it is looked up. Only a directory named
 exactly `references` counts, so a case-insensitive filesystem lists what a

@@ -22,9 +22,8 @@ module OKF
     # `references/` is legal — and deliberately not this inventory's to list.
     class References
       # +present+ is the shell's disk check, handed in so this model stays pure:
-      # the manifest holds only what the inventory chose to list, so whether a
-      # pointer dangles, and whether its root spelling would have hit, is the
-      # disk's answer, not the manifest's.
+      # the manifest holds only what the inventory chose to list, so a pointer
+      # is dangling only when the disk also says nothing is there.
       def self.build(bundle, files:, present:)
         new(bundle, files: files, present: present)
       end
@@ -54,7 +53,7 @@ module OKF
       # Pointers into a references/ that resolve to nothing, ordered by
       # concept id then field position, each { id:, field:, raw:, resolved:,
       # hint: } — hint names the leading-slash fix when the bare spelling, read
-      # from the bundle root, is present; nil otherwise. Only the
+      # from the bundle root, names a listed file; nil otherwise. Only the
       # root spelling is tried, not an ancestor directory's references/.
       attr_reader :dangling
 
@@ -115,7 +114,7 @@ module OKF
       def dangling_row(concept, field, raw, target)
         bare = self.class.bare(raw)
         hint = nil
-        if !bare.start_with?("/") && bare != target && @present.call(bare)
+        if !bare.start_with?("/") && bare != target && @existing.include?(bare)
           hint = "/#{bare} exists — missing leading slash?"
         end
         { id: concept.id, field: field, raw: raw.to_s, resolved: target, hint: hint }

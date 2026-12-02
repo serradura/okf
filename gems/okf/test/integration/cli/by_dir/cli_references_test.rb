@@ -122,18 +122,6 @@ module ByDir
         "a file the bundle refuses to read is missing from it, whether the link is the file or a directory above it"
     end
 
-    test "the leading-slash hint is given when the root spelling opens, though the inventory leaves it out" do
-      bundle = scratch_bundle("hidden-hint")
-      FileUtils.mkdir_p(File.join(bundle, "references"))
-      File.write(File.join(bundle, "references", ".env.sql"), "select 1;\n")
-      cite(bundle, "m/n.md", "references/.env.sql")
-
-      dangling = json(okf("references", bundle, "--json")).fetch("dangling")
-
-      assert_equal [ [ "m/references/.env.sql", "/references/.env.sql exists — missing leading slash?" ] ],
-        dangling.map { |row| [ row.fetch("resolved"), row.fetch("hint") ] }
-    end
-
     test "a references/ symlinked to another inside the bundle is not walked twice" do
       bundle = scratch_bundle("aliased")
       FileUtils.mkdir_p(File.join(bundle, "references"))
@@ -214,6 +202,20 @@ module ByDir
         data.fetch("references").first.fetch("referenced_by")
       assert_equal [ [ "a/references/real.py", "/references/real.py exists — missing leading slash?" ] ],
         data.fetch("dangling").map { |row| [ row.fetch("resolved"), row.fetch("hint") ] }
+    end
+
+    test "the leading-slash hint names only a listed file, never a directory or a spelling that climbs out" do
+      bundle = scratch_bundle("hint-only-files")
+      name = File.basename(bundle)
+      FileUtils.mkdir_p(File.join(bundle, "references", "attesters"))
+      File.write(File.join(bundle, "references", "attesters", "a.py"), "print(1)\n")
+      cite(bundle, "m/n.md", "references/attesters", "../#{name}/references/attesters/a.py")
+
+      dangling = json(okf("references", bundle, "--json")).fetch("dangling")
+
+      assert_equal [ [ "m/references/attesters", nil ], [ "#{name}/references/attesters/a.py", nil ] ],
+        dangling.map { |row| [ row.fetch("resolved"), row.fetch("hint") ] },
+        "a directory is no file pointer, and /../ is no spelling to suggest, though the disk opens both"
     end
 
     test "the text hint names the root spelling without the pointer's fragment" do

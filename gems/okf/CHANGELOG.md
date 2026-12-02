@@ -23,7 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and like the reader it walks real directories only. A `references` directory
   that was a link out of the root put outside names on the page as the
   bundle's own — at the root in 2.2.0, and at any depth once the inventory
-  reached every level; a link within the root listed its files twice. A root
+  reached every level; a directory link within the root listed its files
+  twice. A root
   `references` that is itself a link to another directory in the bundle now
   lists nothing, though pointers through it still resolve.
 - **`okf references` calls a pointer dangling only when nothing in the bundle
@@ -32,8 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "not in the inventory", so a pointer to any of those read "which does not
   exist". The disk is now asked instead, through the same containment check:
   a pointer to a file whose link leads out of the root dangles, as the reader
-  treats that file, and the leading-slash hint is given whenever the root
-  spelling opens.
+  treats that file. The leading-slash hint still names only a file the
+  inventory lists.
 - **`okf references` reads a pointer the way it reads the disk.** A pointer is
   cleaned of `.` and `..` before it is looked up, so `/references/./x.py` cites
   the file instead of dangling, and `./references/x.py` from a subdirectory
