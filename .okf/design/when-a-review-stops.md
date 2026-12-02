@@ -61,16 +61,28 @@ fix that deletes code is evidence it was the right one.
   simplification pass first.
 - **A fix outside the request that started the branch is scope expansion**:
   name it and ask before applying it.
+- **A fix for a W or N finding that causes an R is reverted, not patched.** The
+  W or N goes back to being a recorded limitation. When that round found no
+  other R, the revert ends the loop: what remains is code the round already
+  reviewed.
 
 # The case that taught it
 
-The `references/`-at-any-depth change in `@okf` (December 2026) ran four review
-rounds. Important findings went 3, 1, 2, 3, and every round carried a regression
-the previous round's fix had caused. The class — reading the glob's manifest as
-proof that a file is absent — surfaced only in the fourth, and the structural
-fix (ask the disk) removed code the earlier patches had added. Across the
-rounds about 77 comment lines were added against a net of about 20 lines of
-code.
+The `references/`-at-any-depth change in `@okf` (December 2026) ran six review
+rounds. In the first four, important findings went 3, 1, 2, 3, and every round
+carried a regression the previous round's fix had caused. The class — reading
+the glob's manifest as proof that a file is absent — surfaced only in the
+fourth, and the structural fix (ask the disk) removed code the earlier patches
+had added. Across those rounds about 77 comment lines were added against a net
+of about 20 lines of code, and a simplification pass cut the net comment growth
+to 13 lines against 16 of code.
+
+The last two rounds went back to the maintainer under the three-round rule.
+Round five found one R — the disk check followed a link the listing refused —
+and the fix gave the inventory a single containment predicate. Round six found
+two more, both from routing a nit's leading-slash hint through that predicate.
+Reverting that one line ended the loop, and the nit was recorded as a
+limitation.
 
 # Nothing runs it
 

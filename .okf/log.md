@@ -1,5 +1,13 @@
 # Update Log
 
+## 2026-12-02
+
+* [When a review stops](design/when-a-review-stops.md) gains the rule its last
+  two rounds taught: a fix for a W or N finding that causes an R is reverted,
+  not patched, and when nothing else blocks, the revert ends the loop. Its case
+  now covers all six rounds of the `references/` change in `@okf`, not only the
+  first four.
+
 ## 2026-12-01
 
 * **A review loop now stops by rule.** [When a review stops](design/when-a-review-stops.md)
