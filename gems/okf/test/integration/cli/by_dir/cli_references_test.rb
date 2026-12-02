@@ -104,6 +104,36 @@ module ByDir
         "a symlink whose target leaves the root is outside the bundle, as it is for the reader"
     end
 
+    test "a pointer to a references/ file whose link leaves the bundle dangles" do
+      outside = File.join(@out_dir, "outside-target")
+      FileUtils.mkdir_p(File.join(outside, "references"))
+      File.write(File.join(outside, "secret.txt"), "outside the bundle\n")
+      File.write(File.join(outside, "references", "x.py"), "print(1)\n")
+      bundle = scratch_bundle("escaping-pointers")
+      FileUtils.mkdir_p(File.join(bundle, "references"))
+      FileUtils.mkdir_p(File.join(bundle, "c"))
+      File.symlink(File.join(outside, "secret.txt"), File.join(bundle, "references", "leak.txt"))
+      File.symlink(outside, File.join(bundle, "c", "link"))
+      cite(bundle, "m/n.md", "/references/leak.txt", "/c/link/references/x.py")
+
+      dangling = json(okf("references", bundle, "--json")).fetch("dangling")
+
+      assert_equal [ "/references/leak.txt", "/c/link/references/x.py" ], dangling.map { |row| row.fetch("raw") },
+        "a file the bundle refuses to read is missing from it, whether the link is the file or a directory above it"
+    end
+
+    test "the leading-slash hint is given when the root spelling opens, though the inventory leaves it out" do
+      bundle = scratch_bundle("hidden-hint")
+      FileUtils.mkdir_p(File.join(bundle, "references"))
+      File.write(File.join(bundle, "references", ".env.sql"), "select 1;\n")
+      cite(bundle, "m/n.md", "references/.env.sql")
+
+      dangling = json(okf("references", bundle, "--json")).fetch("dangling")
+
+      assert_equal [ [ "m/references/.env.sql", "/references/.env.sql exists — missing leading slash?" ] ],
+        dangling.map { |row| [ row.fetch("resolved"), row.fetch("hint") ] }
+    end
+
     test "a references/ symlinked to another inside the bundle is not walked twice" do
       bundle = scratch_bundle("aliased")
       FileUtils.mkdir_p(File.join(bundle, "references"))

@@ -74,8 +74,9 @@ module OKF
       # only markdown, so listing `references/` files here is how a .py
       # attester or a .sql computation becomes visible at all.
       def references
-        Bundle::References.build(@bundle, files: reference_files,
-          present: ->(relative) { File.exist?(File.join(@root, relative)) })
+        real_root = File.realpath(@root) if Dir.exist?(@root)
+        Bundle::References.build(@bundle, files: reference_files(real_root),
+          present: ->(relative) { contained?(relative, real_root) })
       end
 
       # Every log.md with its content, root scope first — read live from disk so a
@@ -160,25 +161,23 @@ module OKF
       # membership is References.inside?'s call. The glob is the reader's own
       # `**`, which walks no hidden directory and no directory link, so a link
       # can neither list names from outside the root nor list a file twice.
-      def reference_files
-        return [] unless Dir.exist?(@root)
+      def reference_files(real_root)
+        return [] unless real_root
 
-        real_root = File.realpath(@root)
         root = Pathname.new(@root)
         Dir.glob(File.join(@root, "**", "*"))
            .select { |path| path.include?("/references/") } # cheap cut before the Pathname work
            .map { |path| Pathname.new(path).relative_path_from(root).to_s }
-           .select { |relative| Bundle::References.inside?(relative) && listable?(relative, real_root) }
+           .select { |relative| Bundle::References.inside?(relative) }
+           .select { |relative| File.file?(File.join(@root, relative)) && contained?(relative, real_root) }
            .sort
       end
 
-      # A file whose own resolved location stays inside the root: a file that
-      # is itself a link is kept only then, as the reader keeps one.
-      def listable?(relative, real_root)
-        path = File.join(@root, relative)
-        return false unless File.file?(path)
-
-        SafeRead.contained_path!(@root, path, real_root: real_root)
+      # Whether +relative+ exists and its resolved location stays inside the
+      # root — the inventory's one meaning of "in the bundle", for what it lists
+      # and for what it calls missing, since the reader keeps a link only then.
+      def contained?(relative, real_root)
+        SafeRead.contained_path!(@root, File.join(@root, relative), real_root: real_root)
         true
       rescue Path::Error, SystemCallError
         false

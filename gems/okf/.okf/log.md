@@ -1,5 +1,17 @@
 # Update Log
 
+## 2026-12-02
+
+* **Fix**: the [references inventory](capabilities/read-views.md) has one
+  meaning of "in the bundle" — the path exists and its resolved location stays
+  inside the root — for what it lists, what it calls missing, and the
+  leading-slash hint. The disk check had followed links, so a pointer to a file
+  whose link left the root was neither listed nor reported missing; it now
+  dangles, as the reader treats such a file
+  ([server trust boundary](design/server-trust-boundary.md)). A root
+  `references` that is itself a link into the bundle lists nothing, since the
+  inventory walks no directory link, but pointers through it still resolve.
+
 ## 2026-12-01
 
 * **Fix**: the [references inventory](capabilities/read-views.md) reads a
