@@ -149,11 +149,13 @@ defect — a terminal leaf (a backlog item, a spec reference) can be loose by de
 
 ## references — the `references/` inventory (§6.3)
 
-Lists every file under `references/` — including the non-markdown ones no other
-verb can see, since the concept model carries only markdown — with which
-concepts cite each file through the §6.2 path-valued fields (`resource`,
-`sources[].resource`, `computation`, `executor.resource`, `attester.resource`),
-plus every pointer into `references/` that resolves to nothing. Advisory:
+Lists every file under a `references/` directory at any depth — the root's and
+any nested one, such as `computations/references/` — including the non-markdown
+ones no other verb can see, since the concept model carries only markdown —
+with which concepts cite each file through the §6.2 path-valued fields
+(`resource`, `sources[].resource`, `computation`, `executor.resource`,
+`attester.resource`), plus every pointer into a `references/` that resolves to
+nothing. Advisory:
 **exits `0`** even with dangling pointers — the findings are the output. JSON:
 `{ bundle, dangling, count, references: [{ path, dir, kind, referenced_by }] }`,
 with `--fields`/`--except` projecting the rows. A file that is itself a concept
@@ -162,8 +164,9 @@ business and are not counted here.
 
 **The dangling list is where §6.2's bare-path trap surfaces.** A bare
 `references/attesters/rev.py` written from `metrics/` resolves relative to the
-concept — `metrics/references/attesters/rev.py`, nothing — and when the
-leading-slash spelling would have hit, the entry says so:
+concept — `metrics/references/attesters/rev.py`, which is right when that file
+exists and a miss when the author meant the root's — and when the leading-slash
+spelling would have hit, the entry says so:
 `/references/attesters/rev.py exists — missing leading slash?`. Reach is any
 extension, which is exactly what `broken_source` and `broken_attestation_ref`
 cannot offer (their exemptions above), so run it wherever a bundle carries

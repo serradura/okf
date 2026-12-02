@@ -1,5 +1,40 @@
 # Update Log
 
+## 2026-12-02
+
+* **Fix**: the [references inventory](capabilities/read-views.md) has one
+  meaning of "in the bundle" — the path exists and its resolved location stays
+  inside the root — for what it lists and what it calls missing; the
+  leading-slash hint keeps naming only listed files, since the disk also
+  answers for a directory or a `..` spelling that climbs out and back in, and
+  neither is a fix to suggest. The disk check had followed links, so a pointer
+  to a file whose link left the root was neither listed nor reported missing;
+  it now dangles, as the reader treats such a file
+  ([server trust boundary](design/server-trust-boundary.md)). A root
+  `references` that is itself a link into the bundle lists nothing, since the
+  inventory walks no directory link, but pointers through it still resolve.
+
+## 2026-12-01
+
+* **Fix**: the [references inventory](capabilities/read-views.md) reads a
+  `references/` directory at any depth. It globbed only the root's, so a nested
+  `computations/references/` was invisible, and a bare pointer resolving into it
+  (§6.2, relative to the concept) was reported missing while the file sat there.
+  §6.3 names the subdirectory without placing it; the root was never special.
+* **Fix**: the inventory asks `SafeRead` before listing a file and walks real
+  directories only, as the reader does, so a `references` link out of the root
+  no longer lists outside names as the bundle's
+  ([server trust boundary](design/server-trust-boundary.md)) and a link within
+  it no longer lists files twice. A pointer that escapes the root is not counted
+  as a dangling references/ pointer; one whose `..` stays inside still is.
+* **Fix**: one predicate, `Bundle::References.inside?`, now decides what counts
+  as references/ for both the glob filter and the dangling check, so a
+  case-insensitive filesystem cannot make them disagree. Pointers are cleaned of
+  `.` and `..` once, before the lookup. What is listed and what is missing are
+  now separate questions: the shell hands the model a way to ask the disk, so a
+  pointer to a path the inventory leaves out but that still opens (hidden,
+  behind a directory link, a directory) is not reported missing.
+
 ## 2026-08-22
 
 * **The registry can now take a row out of another registry file, and the

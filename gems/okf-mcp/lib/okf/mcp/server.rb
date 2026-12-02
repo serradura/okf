@@ -709,13 +709,16 @@ module OKF
           define_tool(
             name: "references",
             title: "References inventory",
-            description: "Inventory the bundle's references/ tree (§6.3): every file — the .py attesters " \
-                         "and .sql computations no other tool can see included — with the concepts citing " \
-                         "each through the §6.2 path-valued fields (resource, sources[].resource, " \
-                         "computation, executor.resource, attester.resource), plus every pointer into " \
-                         "references/ that resolves to nothing. A bare `references/…` written from a " \
-                         "subdirectory is the classic miss, and the dangling entry names the " \
-                         "leading-slash fix. Check it before trusting an attested computation's contract.",
+            description: "Inventory every references/ directory in the bundle (§6.3), at any depth — the " \
+                         "root's and nested ones like computations/references/: every file — the .py " \
+                         "attesters and .sql computations no other tool can see included — with the " \
+                         "concepts citing each through the §6.2 path-valued fields (resource, " \
+                         "sources[].resource, computation, executor.resource, attester.resource), plus " \
+                         "every pointer into a references/ that resolves to nothing. A bare " \
+                         "`references/…` resolves relative to the concept, so from a subdirectory it " \
+                         "names that subdirectory's references/; when the root's was meant, the " \
+                         "dangling entry names the leading-slash fix. Check it before trusting an " \
+                         "attested computation's contract.",
             input_schema: {
               properties: {
                 bundle: { type: "string", description: "A bundle slug from list_bundles." }

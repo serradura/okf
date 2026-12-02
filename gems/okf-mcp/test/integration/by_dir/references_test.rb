@@ -4,10 +4,11 @@ require_relative "../mcp_integration_case"
 
 module ByDir
   # The `references` tool — the kernel's §6.3 inventory over MCP: every file
-  # under references/ (the non-markdown ones no other tool can see), which
-  # concepts cite each through the §6.2 path-valued fields, and the pointers
-  # into references/ that resolve to nothing. Advisory like every read tool:
-  # dangling pointers are data, never a tool error.
+  # under a references/ directory at any depth (the non-markdown ones no other
+  # tool can see), which concepts cite each through the §6.2 path-valued
+  # fields, and the pointers into references/ that resolve to nothing.
+  # Advisory like every read tool: dangling pointers are data, never a tool
+  # error.
   class ReferencesTest < MCPIntegrationCase
     test "inventories the tree: paths sorted, kinds told apart, citers attached" do
       server = mcp_server(fixture("referenced"))
@@ -38,6 +39,17 @@ module ByDir
       assert_equal "references/notes/scratch.txt", row["raw"]
       assert_equal "metrics/references/notes/scratch.txt", row["resolved"]
       assert_equal "/references/notes/scratch.txt exists — missing leading slash?", row["hint"]
+    end
+
+    test "a references/ directory below the root is inventoried, and a bare pointer into it resolves" do
+      server = mcp_server(fixture("nested-references"))
+      data = call_tool!(server, "references", bundle: "nested-references")
+
+      assert_equal 1, data["total"]
+      assert_equal [ "computations/references/attesters/revenue.py" ], data["references"].map { |row| row["path"] }
+      assert_equal [ { "id" => "computations/revenue", "field" => "sources[0].resource" } ],
+        data["references"].first["referenced_by"]
+      assert_equal [], data["dangling"], "the file beside its concept exists, so nothing dangles"
     end
 
     test "a bundle with no references/ tree answers an empty inventory, not an error" do

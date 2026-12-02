@@ -111,7 +111,12 @@ real root (`Path.under?` is the pure decision, the I/O stays in the shell), and
 reads from the *resolved* path so a swap cannot slip between the check and the
 open. An escaping file is quarantined like any unreadable one, so one planted
 link cannot take a whole bundle down, and an escaping or vanished concept reads
-as a plain not-found rather than an error naming the target.
+as a plain not-found rather than an error naming the target. The references
+inventory asks the same primitive before it lists a file, and before it calls
+a pointer's target present: it reads no bytes, but a `references` directory
+that is a link would otherwise put names from outside the root on the page as
+the bundle's own, and a pointer through a link out of the root would pass as
+found.
 <!-- rule:okf-realpath-contains-reads -->
 
 The durable half is the rule the old comments claimed and did not hold: **a

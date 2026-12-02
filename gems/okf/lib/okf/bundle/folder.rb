@@ -71,11 +71,12 @@ module OKF
       end
 
       # The §6.3 inventory — this handle's half is the disk: the reader models
-      # only markdown, so listing `references/` here is how a .py attester or a
-      # .sql computation becomes visible at all. The pure model gets the
-      # manifest and answers the rest (citers, dangling pointers).
+      # only markdown, so listing `references/` files here is how a .py
+      # attester or a .sql computation becomes visible at all.
       def references
-        Bundle::References.build(@bundle, files: reference_files)
+        real_root = File.realpath(@root) if Dir.exist?(@root)
+        Bundle::References.build(@bundle, files: reference_files(real_root),
+          present: ->(relative) { contained?(relative, real_root) })
       end
 
       # Every log.md with its content, root scope first — read live from disk so a
@@ -155,14 +156,31 @@ module OKF
 
       private
 
-      # Bundle-relative paths of every file under references/, sorted. A glob
-      # on a directory that does not exist is simply empty — no references/ and
-      # an empty references/ are the same inventory.
-      def reference_files
-        Dir.glob(File.join(@root, "references", "**", "*"))
-           .select { |path| File.file?(path) }
-           .map { |path| Pathname.new(path).relative_path_from(Pathname.new(@root)).to_s }
+      # Bundle-relative paths of every file under a references/ directory at
+      # any depth, sorted — §6.3 names the subdirectory, not where it sits;
+      # membership is References.inside?'s call. The glob is the reader's own
+      # `**`, which walks no hidden directory and no directory link, so a link
+      # can neither list names from outside the root nor list a file twice.
+      def reference_files(real_root)
+        return [] unless real_root
+
+        root = Pathname.new(@root)
+        Dir.glob(File.join(@root, "**", "*"))
+           .select { |path| path.include?("/references/") } # cheap cut before the Pathname work
+           .map { |path| Pathname.new(path).relative_path_from(root).to_s }
+           .select { |relative| Bundle::References.inside?(relative) }
+           .select { |relative| File.file?(File.join(@root, relative)) && contained?(relative, real_root) }
            .sort
+      end
+
+      # Whether +relative+ exists and its resolved location stays inside the
+      # root — the inventory's one meaning of "in the bundle", for what it lists
+      # and for what it calls missing, since the reader keeps a link only then.
+      def contained?(relative, real_root)
+        SafeRead.contained_path!(@root, File.join(@root, relative), real_root: real_root)
+        true
+      rescue Path::Error, SystemCallError
+        false
       end
 
       def reserved_hash(basename)

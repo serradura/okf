@@ -71,8 +71,8 @@ the payload the graph page embeds is not the payload `okf graph --json` prints.
 `suggested_cut` — the weight at which the arc diagram stops being a hairball.
 `cuts_for` maps that back onto concrete edges.
 
-`References` inventories the `references/` folder and the concepts citing each
-file, including the dangling ones.
+`References` inventories every `references/` folder, at any depth, and the
+concepts citing each file, including the dangling ones.
 
 `RowFilter.matches?` is the *single* predicate behind every `--type`, `--dir`,
 `--tag`, `--status` and `--trust` filter in the CLI, the server and the TUI.

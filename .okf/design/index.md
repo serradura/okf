@@ -10,3 +10,4 @@ they are the structure everything else is arranged against.
 * [The READMEs](the-readmes.md) - Who gets one, why the root's is a menu and a gem's is a manual, and the four rules that outrank taste because each has already gone wrong.
 * [The shape of a pull request](pull-requests.md) - The lead-sections-Verification skeleton every PR shares, and the fixed title and body a version bump adds on top.
 * [How a change is proven](how-a-change-is-proven.md) - The four obligations that hold in every gem: the test comes first and is read failing, assertions must be able to fail, structure is pinned, the bundle ships with the code.
+* [When a review stops](when-a-review-stops.md) - The review-and-fix loop ends by rule: classify findings, only a branch-made regression blocks, a repeated failure class gets a root-cause fix, a clean round stops it.

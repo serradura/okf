@@ -1,5 +1,22 @@
 # Update Log
 
+## 2026-12-02
+
+* [When a review stops](design/when-a-review-stops.md) gains the rule its last
+  two rounds taught: a fix for a W or N finding that causes an R is reverted,
+  not patched, and when nothing else blocks, the revert ends the loop. Its case
+  now covers all six rounds of the `references/` change in `@okf`, not only the
+  first four.
+
+## 2026-12-01
+
+* **A review loop now stops by rule.** [When a review stops](design/when-a-review-stops.md)
+  classifies every finding before anything is applied — only a regression the
+  branch itself introduced blocks — and turns a failure class seen twice into a
+  root-cause fix rather than another patch. `AGENTS.md` carries it as the fifth
+  binding rule. It came from the `references/`-at-any-depth change in `@okf`,
+  whose four review rounds each carried a regression the previous fix had caused.
+
 ## 2026-11-20
 
 * [okf-mcp](gems/okf-mcp.md) now points to the gem's SDK compatibility policy

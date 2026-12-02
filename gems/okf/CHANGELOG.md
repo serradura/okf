@@ -5,6 +5,43 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1] - 2026-12-02
+
+### Fixed
+
+- **`okf references` sees a `references/` directory at any depth, not only at
+  the bundle root.** §6.3 names the subdirectory without placing it, but the
+  inventory globbed only `<root>/references/`. A bundle keeping
+  `computations/references/` got those files left out, and worse, a bare
+  `references/attesters/rev.py` from `computations/revenue.md` — which §6.2
+  resolves into that directory, where the file sat — was reported as dangling
+  with "which does not exist". The same fix reaches the MCP `references` tool,
+  which reads the same inventory.
+- **`okf references` no longer lists a file whose symlink target is outside the
+  bundle, and does not walk a directory symlink.** The inventory now asks
+  `SafeRead` before listing, the containment check the reader already applies,
+  and like the reader it walks real directories only. A `references` directory
+  that was a link out of the root put outside names on the page as the
+  bundle's own — at the root in 2.2.0, and at any depth once the inventory
+  reached every level; a directory link within the root listed its files
+  twice. A root
+  `references` that is itself a link to another directory in the bundle now
+  lists nothing, though pointers through it still resolve.
+- **`okf references` calls a pointer dangling only when nothing in the bundle
+  exists at its path.** The inventory leaves out paths that still open — hidden
+  ones, files behind a directory link, directories — and missing used to mean
+  "not in the inventory", so a pointer to any of those read "which does not
+  exist". The disk is now asked instead, through the same containment check:
+  a pointer to a file whose link leads out of the root dangles, as the reader
+  treats that file. The leading-slash hint still names only a file the
+  inventory lists.
+- **`okf references` reads a pointer the way it reads the disk.** A pointer is
+  cleaned of `.` and `..` before it is looked up, so `/references/./x.py` cites
+  the file instead of dangling, and `./references/x.py` from a subdirectory
+  gets the leading-slash hint. Only a directory named exactly `references`
+  counts, so macOS no longer lists a `References/` that Linux does not. The
+  text hint no longer prints the pointer's `#fragment` as part of a file name.
+
 ## [2.2.0] - 2026-08-22
 
 ### Added
