@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`okf catalog --sort generated|verified` and `--order asc|desc`** order the
+- **`okf files --flat` and `okf files --paths`.** `--flat` prints one line per
+  concept, its path and title, with no header, groups or blank lines. `--paths`
+  prints one path per line, joined to the directory you named (or the `@slug`
+  resolved), so `okf files @handbook --paths | xargs grep -l rack` works from
+  anywhere. Both list concepts only, narrow with the usual filters, and take
+  `--sort`/`--order`; neither combines with a JSON flag (exit 2). `okf files
+  --sort` alone prints the `--flat` form, each line led by its date. order the
   concepts by when they were generated or last verified, newest first by
   default, after the filters. Concepts with no readable date come last in both
   directions, and equal dates break by id. Sorted, the text view is one flat
@@ -29,9 +35,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`--s` no longer abbreviates `--status` on `okf catalog`**: with `--sort`
-  beside it the prefix names two flags, and OptionParser refuses it as
-  ambiguous (exit 2). Spell the flag out.
+- **Three flag abbreviations became ambiguous** and exit 2: `--s` (now
+  `--status` or `--sort`, on `catalog` and `files`), and on `files` `--p`
+  (`--pretty` or `--paths`) and `--f` (`--fields` or `--flat`). OptionParser
+  accepts a unique prefix, and the new flags made these three prefixes shared.
+  Spell the flags out.
+
+### Fixed
+
+- **`okf files` names the file a concept lives in, even when an `id:` in its
+  frontmatter renames it.** Every output — the tree, the JSON `path`, and the
+  new flat forms — rebuilt the path as `id + ".md"`, so a concept at
+  `tables/orders.md` with `id: orders` was listed as `orders.md` under the root,
+  a file that does not exist. The tree now groups by the file's folder; `id`
+  and `dir` in the JSON stay the identity the filters match on.
 
 ## [2.2.1] - 2026-12-02
 

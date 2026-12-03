@@ -2,6 +2,13 @@
 
 ## 2026-12-03
 
+* **Feature**: `okf files --flat` and `--paths` trade the folder tree for one
+  line per concept — path and title to read, or a bare path joined to the
+  directory to pipe — and `files` takes `--sort/--order` too
+  ([read views](capabilities/read-views.md)).
+* **Fix**: every path `okf files` prints is the concept's file. It rebuilt the
+  path as `id + ".md"`, and an `id:` in the frontmatter sent that to a file
+  that does not exist; the grouped tree now groups by the file's folder.
 * **Feature**: `okf catalog --sort generated|verified --order asc|desc` orders
   the concepts by date ([read views](capabilities/read-views.md)), through
   `Bundle::RowSort` ([the model](structure/the-model.md)) — the one ordering the

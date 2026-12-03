@@ -222,5 +222,122 @@ module ByDir
       assert_equal 2, result.status
       assert_match(/unknown field/, result.err)
     end
+
+    # ── the file a concept lives in ──
+
+    # An `id:` in the frontmatter moves the concept's identity, not its file.
+    # `files` is the "what is on disk" view, so every one of its outputs names
+    # the file — the bare `#{id}.md` it used to build sent a pipe to a path that
+    # does not exist.
+    test "the path is the file's, even when an id: moves the concept" do
+      dir = fixture("aliased-id")
+
+      assert_equal "tables/orders.md", json(okf("files", dir, "--json")).fetch("files").first.fetch("path")
+      assert_match(%r{^  tables/\n {4}orders\.md {2}Orders$}, okf("files", dir).out)
+      assert_equal "tables/orders.md  Orders\n", okf("files", dir, "--flat").out
+      assert_equal "#{File.join(dir, "tables/orders.md")}\n", okf("files", dir, "--paths").out
+    end
+
+    # ── --flat and --paths ──
+
+    test "--flat prints one line per concept, path then title, and nothing else" do
+      result = okf("files", fixture("conformant"), "--flat")
+
+      assert_equal 0, result.status
+      assert_equal "datasets/sales.md    Sales\ntables/customers.md  Customers\ntables/orders.md     Orders\n", result.out
+    end
+
+    test "--paths prints one path per line, joined to the directory given" do
+      dir = fixture("conformant")
+      result = okf("files", dir, "--paths")
+
+      assert_equal 0, result.status
+      assert_equal %w[datasets/sales.md tables/customers.md tables/orders.md].map { |path| File.join(dir, path) },
+        result.out.lines.map(&:chomp)
+    end
+
+    test "a trailing slash on the directory does not double in the paths" do
+      assert_equal File.join(fixture("conformant"), "datasets/sales.md"),
+        okf("files", "#{fixture("conformant")}/", "--paths").out.lines.first.chomp
+    end
+
+    test "--paths lists concepts only: no index.md, but a markdown file under references/ is a concept" do
+      paths = okf("files", fixture("v0_2"), "--paths").out.lines.map(&:chomp)
+
+      assert_equal 6, paths.size
+      assert_includes paths, File.join(fixture("v0_2"), "references/skills/run-on-bigquery.md")
+      assert(paths.none? { |path| File.basename(path) == "index.md" })
+    end
+
+    test "--flat and --paths narrow with the same filters" do
+      assert_equal "tables/customers.md  Customers\ntables/orders.md     Orders\n",
+        okf("files", fixture("conformant"), "--flat", "--dir", "tables").out
+      assert_equal 1, okf("files", fixture("conformant"), "--paths", "--tag", "orders").out.lines.size
+    end
+
+    test "--sort orders the flat list and leads each line with the date it sorted by" do
+      lines = okf("files", fixture("v0_2"), "--sort", "generated").out.lines
+
+      assert_equal 6, lines.size, "no header and no blank lines"
+      assert_match(%r{\A2026-06-04T14:20:00Z  metrics/orders-daily\.md {2,}\S}, lines.first)
+      assert_match(%r{\A2026-01-09T08:00:00Z  tables/legacy-orders\.md}, lines.last)
+      assert_equal lines, okf("files", fixture("v0_2"), "--sort", "generated", "--flat").out.lines
+    end
+
+    test "--sort orders --paths, and --json keeps the same order" do
+      dir = fixture("v0_2")
+      paths = okf("files", dir, "--paths", "--sort", "verified", "--order", "asc").out.lines.map(&:chomp)
+      rows = json(okf("files", dir, "--json", "--sort", "verified", "--order", "asc")).fetch("files")
+
+      assert_equal File.join(dir, "tables/customers.md"), paths.first
+      assert_equal File.join(dir, "tables/orders.md"), paths[1]
+      assert_equal paths, rows.map { |row| File.join(dir, row.fetch("path")) }
+    end
+
+    test "an undated row says so with a dash in the date column" do
+      lines = okf("files", fixture("v0_2"), "--sort", "verified").out.lines
+
+      assert_match(/\A—\s+metrics\/orders-daily\.md/, lines[2])
+    end
+
+    test "--flat, --paths and the JSON flags combine with none of each other (exit 2)" do
+      dir = fixture("conformant")
+
+      both = okf("files", dir, "--flat", "--paths")
+      assert_equal 2, both.status
+      assert_equal "error: --flat and --paths are mutually exclusive\n", both.err
+
+      [ %w[--paths --json], %w[--paths --fields path], %w[--flat --pretty], %w[--flat --except title] ].each do |flags|
+        result = okf("files", dir, *flags)
+        assert_equal 2, result.status, flags.join(" ")
+        assert_equal "error: #{flags.first} prints plain text, so it takes none of --json, --pretty, --fields, --except\n",
+          result.err, flags.join(" ")
+        assert_empty result.out
+      end
+    end
+
+    test "--order without --sort is a usage error here too" do
+      result = okf("files", fixture("conformant"), "--paths", "--order", "asc")
+
+      assert_equal 2, result.status
+      assert_match(/order needs sort/, result.err)
+    end
+
+    test "a filter matching nothing prints nothing at all (exit 0)" do
+      [ "--flat", "--paths" ].each do |flag|
+        result = okf("files", fixture("conformant"), flag, "--type", "nope")
+        assert_equal 0, result.status
+        assert_equal "", result.out, flag
+      end
+    end
+
+    test "a skipped file is a note on stderr, and stdout stays a clean list of paths" do
+      result = okf("files", fixture("malformed"), "--paths")
+
+      assert_equal 0, result.status
+      assert_match(/skipped 2 unusable file\(s\)/, result.err)
+      assert_equal %w[blank-type.md good.md no-type.md].map { |path| File.join(fixture("malformed"), path) },
+        result.out.lines.map(&:chomp)
+    end
   end
 end

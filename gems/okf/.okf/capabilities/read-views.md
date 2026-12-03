@@ -29,7 +29,7 @@ these views group by, for the price of a few rows.
 | `index` | each directory's index body, type/tag rollup, child dirs, and concept listing | directory (root first) |
 | `dirs` | every directory with the concepts living directly in it | directory (root first) |
 | `catalog` | concepts with type, tags, link counts, status, and when each was generated and last verified | top-level dir — or one list by date, with `--sort` |
-| `files` | files with titles | folder |
+| `files` | files with titles — the file each concept lives in, even when an `id:` moves its identity | folder — or one list with `--flat`, bare paths with `--paths`, by date with `--sort` |
 | `references` | every on-disk `references/` directory, at any depth (§6.3), with each file's citers and the dangling §6.2 pointers | folder |
 | `types` | types (`@okf-eco format/frontmatter`) with their concepts | count |
 | `tags` | tags (`@okf-eco format/frontmatter`) with their concepts | count |
@@ -166,9 +166,33 @@ emission, so an agent never pays tokens for a field it dropped: `okf index <dir>
 --except body,listing` is the lean directory skeleton, the difference between a few
 hundred bytes and hundreds of KB on a large bundle.
 
+# files: flat, bare paths, and the file it names
+
+`files` is the "what is on disk" view, so every path it prints is the
+concept's file as the bundle read it — the grouped tree, the JSON `path`, and
+the two flat forms. It used to rebuild each path as `id + ".md"`, and an `id:`
+in the frontmatter (`aliased-id` in the fixtures) sent that to a file that does
+not exist. The row's `id` and `dir` stay the identity, because that is what
+`--dir` and the other filters match on; the grouped tree groups by the file's
+folder.
+
+Two flags trade the tree for one line per concept, both with no header, no
+groups and no blank lines — a list to read, and a list to pipe:
+
+* `--flat` — the path relative to the bundle and the title, aligned.
+* `--paths` — the path alone, joined to the directory as given (or as the
+  `@slug` resolved), so `okf files @handbook --paths | xargs grep -l rack` works
+  from anywhere. Notes about skipped files go to stderr, so stdout stays a clean
+  list. A path holding a space needs `xargs -0`-style handling, as with `find`.
+
+Unsorted, both list by path; `--sort` orders them and leads each `--flat` line
+with the date. They take no JSON flag and not each other — exit 2 — and a
+filter matching nothing prints nothing, exit 0. `--sort` without either flag
+prints the `--flat` form, since a date order is a single list.
+
 # Ordering by date
 
-`catalog` takes `--sort generated|verified` and `--order asc|desc` (desc, the
+`catalog` and `files` take `--sort generated|verified` and `--order asc|desc` (desc, the
 newest first, by default), so "what changed last?" and "what has gone longest
 without a check?" are one call each rather than a dump to sort by hand.
 `generated` reads `generated_at` — which a v0.1 `timestamp` lifts into —

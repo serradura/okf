@@ -39,7 +39,14 @@ in/out link degree). Add `--json` to any for a machine substrate.
   `--trust unverified` is how you ask for them.
 - **`files`** — the folder tree: each concept's filename + title, grouped by
   directory. The "how it's organised" view. JSON: `{ bundle, count, files: [{ path,
-  id, dir, type, title, description }] }`.
+  id, dir, type, title, description }] }`. `path` is the concept's actual file
+  even when an `id:` renames the concept; `id` and `dir` are the identity the
+  filters match. `--flat` prints one `path  title` line per concept and
+  `--paths` one path per line joined to the directory you named — no header, no
+  groups, no blank lines, concepts only (never `index.md`/`log.md`). `--paths`
+  is for **reading** pipes: `okf files <dir> --paths | xargs grep -l <term>`.
+  Both take `--sort`/`--order` like `catalog` (and `--sort` alone prints the
+  `--flat` form, led by the date); neither combines with a JSON flag.
 - **`tags`** — every tag with the concepts that carry it, ordered by count
   descending. The "what themes dominate" view. JSON: `{ bundle, count, tags: [{ tag,
   count, concepts: [id, …] }] }`. `--by type|dir` regroups the list per concept

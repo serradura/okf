@@ -291,6 +291,18 @@ module ByRegistry
       end
     end
 
+    # A ref resolves to the registered directory, so the paths are usable from
+    # wherever the command ran — the point of --paths in a pipe.
+    test "@slug --paths prints the registered directory's files, usable from anywhere" do
+      with_registry("conformant") do
+        paths = okf("files", "@conformant", "--paths").out.lines.map(&:chomp)
+
+        assert_equal File.join(fixture("conformant"), "datasets/sales.md"), paths.first
+        assert(paths.all? { |path| File.file?(path) }, "every printed path is a file on disk")
+        assert_equal okf("files", fixture("conformant"), "--flat").out, okf("files", "@conformant", "--flat").out
+      end
+    end
+
     private
 
     # Register a scratch bundle, then delete its directory: the "registered but
