@@ -21,6 +21,11 @@
 
 ## 2026-12-03
 
+* **Change**: `log-payload.js` is the only part of the graph page's script that
+  writes `LOGS`. The three doors that show a log (the inspector, the Files
+  view, the touch card) used to clear it themselves before reading. They now
+  call `freshLogs()` ([the server](structure/the-server.md)), one step toward
+  taking the part out of the core.
 * **Change**: the graph page's pure helpers have
   [unit tests under node](design/browser-tests.md) (`web/test`,
   `rake web:test`). Each case was mutation-checked. No browser spec was

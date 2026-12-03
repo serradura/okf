@@ -117,7 +117,7 @@
   if(d.present)renderMarkdown(el,d.body||'');else el.innerHTML=listingHtml(d.listing);
   bodyIn.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>select(a.getAttribute('data-go')));
   raise();}).catch(function(){});}
- function fillLog(path){LOGS=null;getLogs().then(function(logs){const l=logs.find(x=>x.path===path);if(!l)return;
+ function fillLog(path){freshLogs().then(function(logs){const l=logs.find(x=>x.path===path);if(!l)return;
   renderMarkdown(fillHead('update log · §9',path,'the §9 history'),l.content||'');
   raise();}).catch(function(){});}
 

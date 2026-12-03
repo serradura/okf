@@ -1,4 +1,4 @@
-<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:47fa86c351a9978c44b47acc1709afd630c58d87461720b32a8aaa4d23d0956e script:2063542e48238de2a471c113cc3bef8f1c61b2df2b8f52ea28f45a898c76ec1e %><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:2a9655bb83029faed9ab1b42e37b915d5a940a1b1d122d4637ff954d864f27c3 script:72217e6600f4edf189573ad7d9a0b57ea3e9198f0591fd40cff1fcc5ee584b0a %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -1447,10 +1447,10 @@ function listingHtml(items){if(!items||!items.length)return '<p class="empty" st
 /* ═══ the core ═════════════════════════════════════════════════════════════
    The parts web/vite.config.js lists after this one still share one scope.
    They read each other's top-level names, and some reassign them —
-   concept-preview wraps six functions declared in other parts by reassigning
-   them, and three parts write LOGS — which an ES module import cannot do. So
-   they are joined into one module, and this is its import list: one list,
-   because a name may be imported only once per module.
+   concept-preview wraps six functions declared in other parts and bumps
+   trust's camera counter, and mobile writes files' foldedByRoot — which an ES
+   module import cannot do. So they are joined into one module, and this is its
+   import list: one list, because a name may be imported only once per module.
 
    Everything the core takes from the modules around it is named here, and the
    build refuses a name used without its import (web/plugins.js), so this list
@@ -1650,7 +1650,7 @@ function showDir(dir){getIndex().then(dirs=>{const d=dirs.find(x=>x.dir===dir);i
  sideBody.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>select(a.getAttribute('data-go')));
  if(opened)requestAnimationFrame(()=>cy.resize());});}
 /* A log.md link opens the history in the inspector, fetched fresh. */
-function showLog(path){LOGS=null;getLogs().then(logs=>{const l=logs.find(x=>x.path===path);if(!l)return;
+function showLog(path){freshLogs().then(logs=>{const l=logs.find(x=>x.path===path);if(!l)return;
  const opened=openPanel();sideBody.scrollTop=0;
  shownId=path.replace(/\.md$/,'');
  sideBody.innerHTML=`<span class="type">update log · §9</span><h2 class="title">${esc(path)}</h2><div class="body" id="dir-body"></div>`;
@@ -2692,7 +2692,7 @@ function openReserved(kind,path){fileSel=path;
    body.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>openFile(x.getAttribute('data-go')));}
   else done((d&&d.body)||'');});
  else {type.textContent='update log · §9';
-  LOGS=null;getLogs().then(logs=>{const l=logs.find(x=>x.path===path);done((l&&l.content)||'');});}}
+  freshLogs().then(logs=>{const l=logs.find(x=>x.path===path);done((l&&l.content)||'');});}}
 
 /* ── tags ── */
 const tagSel=new Set(), tagTypes=new Set(), tagDirs=new Set();
@@ -2772,7 +2772,10 @@ document.addEventListener('fullscreenchange',()=>btnFull.setAttribute('aria-pres
 /* ── log payload (the §9 history) — read by the Files view's log entries ── */
 let LOGS=null;
 function getLogs(){return LOGS||(LOGS=EMBED?Promise.resolve(EMBED.logs):fetch(LOG_ENDPOINT).then(r=>r.json()).then(d=>d.logs));}
-
+/* A log is the one payload that grows while the page is open, so every door
+   that shows one reads it fresh. They come here rather than clearing LOGS
+   themselves: this part is the only one that writes it. */
+function freshLogs(){LOGS=null;return getLogs();}
 /* ── command palette: jump to a view always, to a sibling bundle when a hub is
    serving one, and to any concept in any hosted bundle when that hub answers
    /search. It began as the bundle switcher, gated on HUB_PATH — which meant ⌘K
@@ -3427,7 +3430,7 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
   if(d.present)renderMarkdown(el,d.body||'');else el.innerHTML=listingHtml(d.listing);
   bodyIn.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>select(a.getAttribute('data-go')));
   raise();}).catch(function(){});}
- function fillLog(path){LOGS=null;getLogs().then(function(logs){const l=logs.find(x=>x.path===path);if(!l)return;
+ function fillLog(path){freshLogs().then(function(logs){const l=logs.find(x=>x.path===path);if(!l)return;
   renderMarkdown(fillHead('update log · §9',path,'the §9 history'),l.content||'');
   raise();}).catch(function(){});}
 
