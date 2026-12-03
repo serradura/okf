@@ -20,7 +20,7 @@ const CORE = [
   "graph-filters.js", "layout.js", "cluster.js", "file-tree.js", "authored-layer.js", "link-layer.js",
   "fit.js", "views.js", "full-text-search.js", "catalog.js", "files.js", "tags.js",
   "stats.js", "theme.js", "command-palette.js", "search-bridge.js", "bundles-panel.js",
-  "concept-preview.js", "mobile.js",
+  "concept-preview.js",
 ];
 
 export default defineConfig({

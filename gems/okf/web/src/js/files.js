@@ -17,14 +17,14 @@ function dirOfPath(p){return p.indexOf('/')<0?'.':p.split('/').slice(0,-1).join(
    top of the reader, so a list with nothing left in it should hand the screen
    back rather than sit there empty. */
 let foldedByRoot=false;
-function treeMin(on){const g=document.querySelector('.files-grid'),b=document.getElementById('ftree-min');
+export function treeMin(on){const g=document.querySelector('.files-grid'),b=document.getElementById('ftree-min');
  if(!g||!b)return;g.classList.toggle('tree-min',on);
  b.setAttribute('aria-expanded',on?'false':'true');
  b.setAttribute('aria-label',on?'Expand file list':'Collapse file list');}
 /* Reopening a list the root folded undoes that collapse too. The list's own
    toggle lives with the mobile chrome and calls this, so foldedByRoot is
    written only here. */
-function unfoldRoot(){if(!foldedByRoot)return;foldedByRoot=false;collapsedDirs.delete('.');refreshTree();}
+export function unfoldRoot(){if(!foldedByRoot)return;foldedByRoot=false;collapsedDirs.delete('.');refreshTree();}
 /* Every parent→child step on the way from a directory up to the root. The tree
    is built from these rather than from the directory names alone, so a folder
    holding nothing but folders still renders as their parent: `core` has to exist

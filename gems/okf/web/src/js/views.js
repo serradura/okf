@@ -46,7 +46,7 @@ export function readIndex(){setView('files');openReserved('index','index.md');}
    first note's button, so the reader who dismissed that note and found their own
    way still gets told where the views went. Opening the menu answers it — the
    reader has demonstrably found ☰, so the note stops asking. */
-function hello2Done(){const h=document.getElementById('hello2');
+export function hello2Done(){const h=document.getElementById('hello2');
  /* only a note on screen can be answered. ☰ is the *only* way off the graph on
     a compact layout, so the first tap always comes before the note — marking it
     done there would burn the flag on a hint the reader never saw. */

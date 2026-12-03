@@ -43,8 +43,8 @@ The script is ES modules around one **core**:
 * **Modules** import what they use and export what others read. They are
   `payload.js` (the boot values and the indexes derived from them), the pure
   helpers under `lib/` (`html`, `dirs`, `status`), Cytoscape's style, Mermaid,
-  the §8 map payload, the §9 log payload, and after the core, the keyboard,
-  deep links, first visit and the hello.
+  the §8 map payload, the §9 log payload, and after the core, the mobile
+  chrome, the keyboard, deep links, first visit and the hello.
   `lib/` holds no DOM and no page state at its top level, so `web/test`
   imports it under node (`rake web:test`).
 * **The core** is the parts that still share one scope, joined into one module
@@ -76,8 +76,9 @@ already ran last. `theme`, `bundles-panel` and `diagram-viewer` would have
 moved past other parts with side effects, so they stayed.
 
 The tail grows at its front. A part moved out to run after the core keeps its
-place only if it was the core's last part, and `keyboard.js` was. Its place
-matters: the touch card's Esc listener must be registered before the
+place only if it was the core's last part: `keyboard.js` was, and then
+`mobile.js`, which also had to stop writing `foldedByRoot` first. The
+keyboard's place matters: the touch card's Esc listener must be registered before the
 keyboard's, or Esc over the shortcut sheet or the diagram closes the card along
 with it. No browser spec pins that order. A probe that swapped the two blocks
 saw the card close. So the card reads the sheet and the bundle switcher from

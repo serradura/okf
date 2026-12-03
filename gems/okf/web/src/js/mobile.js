@@ -1,5 +1,6 @@
 /* ── mobile: the rail as a drawer, the topbar controls as a sheet, and a
    one-time "best on desktop" note ── */
+import { hello2Done, fitGraph, unfoldRoot, treeMin } from "okf:core";
 (function(){
  const app=document.getElementById('app'),menuBtn=document.getElementById('btn-menu'),bk=document.getElementById('nav-bk');
  const navSet=o=>{app.classList.toggle('nav-open',o);bk.hidden=!o;menuBtn.setAttribute('aria-expanded',o?'true':'false');};
@@ -22,8 +23,8 @@
     on rotation. Deep links are left alone: ?select/#hash center their own
     node, ?layout re-runs a layout with its own fit, and ?view starts with the
     canvas hidden (fitting a 0-width canvas would clamp to min-zoom). */
- const q=location.search;
- const deepLinked=q.indexOf('select=')>=0||q.indexOf('layout=')>=0||q.indexOf('view=')>=0||location.hash.length>1;
+ const qs=location.search;
+ const deepLinked=qs.indexOf('select=')>=0||qs.indexOf('layout=')>=0||qs.indexOf('view=')>=0||location.hash.length>1;
  if(!deepLinked&&typeof fitGraph==='function'){
   addEventListener('load',()=>setTimeout(fitGraph,400));
   addEventListener('orientationchange',()=>setTimeout(fitGraph,450));

@@ -21,6 +21,10 @@
 
 ## 2026-12-03
 
+* **Change**: the mobile chrome is a module that runs after the core, just
+  before the keyboard, which is where it already ran
+  ([the server](structure/the-server.md)). It imports the four names it
+  reads, `unfoldRoot` among them.
 * **Change**: the keyboard is a module that runs after the core, where it
   already ran last ([the server](structure/the-server.md)). The touch card's
   Esc listener has to be registered before it, or Esc over the shortcut sheet

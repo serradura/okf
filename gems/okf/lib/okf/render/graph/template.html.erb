@@ -1,4 +1,4 @@
-<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:c55791e607d3433bec84b0c87114011ea846afd8d74e8ddc0b8a611024b0464c script:f5d09240f78b9b5a098608f124fd05234b90955302126e07dbb3f61ee3eb1f54 %><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:d83aa1620fd3c92e48549a5f3bf79a9bab3924333ce5fe8b7a97ad0cf9a5aeda script:49f3fbf9c2e3c5e08bc3d06f3553e8ba1fce247a023edb2754e0821dbe73a01b %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -3577,8 +3577,8 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
     on rotation. Deep links are left alone: ?select/#hash center their own
     node, ?layout re-runs a layout with its own fit, and ?view starts with the
     canvas hidden (fitting a 0-width canvas would clamp to min-zoom). */
- const q=location.search;
- const deepLinked=q.indexOf('select=')>=0||q.indexOf('layout=')>=0||q.indexOf('view=')>=0||location.hash.length>1;
+ const qs=location.search;
+ const deepLinked=qs.indexOf('select=')>=0||qs.indexOf('layout=')>=0||qs.indexOf('view=')>=0||location.hash.length>1;
  if(!deepLinked&&typeof fitGraph==='function'){
   addEventListener('load',()=>setTimeout(fitGraph,400));
   addEventListener('orientationchange',()=>setTimeout(fitGraph,450));
