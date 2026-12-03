@@ -70,7 +70,9 @@ bundle exec rake test:browser      # the graph page in real Chromium (needs brow
 bundle exec rake browser:ui        # the same suite, interactive
 bundle exec rake serve             # the browser fixture bundle, served by hand
 bundle exec rake skill:sync        # regenerate the generated skill copies + version stamp
+bundle exec rake web:setup         # install the page's build toolchain (node, from web/package-lock.json)
 bundle exec rake web:build         # rebuild the graph page's template from web/src — edit there, never the template
+bundle exec rake web:verify        # the template is what web/src builds — needs no node
 ruby -Ilib exe/okf <cmd> <dir>     # the CLI from the checkout, no install
 ```
 

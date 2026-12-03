@@ -1,4 +1,4 @@
-<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. %><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:f848839f4a5681a07403025f793bf769400bdb2d6f85de25ad80a634e63fe0a9 script:72cf90495fb0f60198d4c233fc000f38cfd7da185fbfaa09a5232d4f8d098bce %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -1526,7 +1526,7 @@ splitter(document.getElementById('ftree-resizer'),fgrid,'--ftree-w','okf-ftree-w
    thing the section answers, and it answers it before the list is read. The
    title carries a title attribute because .rt truncates — the panel resizes,
    but the tooltip means a narrow one never hides a name outright. */
-function relList(t,arr){if(!arr.length)return'';
+function relList(t,arr){if(!arr.length)return '';
  const row=id=>{const ty=typeOf[id]||'Untyped', ti=(byId[id]||{}).title||id;
   return `<a data-go="${esc(id)}" title="${esc(ti)}"><span class="dot" style="background:${color[ty]||'#64748b'}"></span><span class="rt">${esc(ti)}</span><span class="ty">${esc(ty)}</span></a>`;};
  return `<div class="rel"><h4>${t}<span class="c">${arr.length}</span></h4><div class="rellist">${arr.map(row).join('')}</div></div>`;}
@@ -1562,7 +1562,7 @@ function interceptMdLinks(container,baseIdOf,go,goRes){container.addEventListene
  const t=resolveTarget(href,baseIdOf());
  if(t&&t.id)go(t.id);
  else if(t&&t.res&&goRes)goRes(t.res);
- else{a.classList.add('dead');a.title='not a file in this bundle';}});}
+ else {a.classList.add('dead');a.title='not a file in this bundle';}});}
 const ixPathOf=dir=>dir==='.'?'index.md':dir+'/index.md';
 interceptMdLinks(sideBody,()=>shownId,select,r=>r.kind==='index'?showDir(r.dir):showLog(r.path));
 interceptMdLinks(document.getElementById('fp-body'),()=>fileSel,id=>openFile(id),
@@ -1656,7 +1656,7 @@ const metaFromRow=c=>{const m={description:(c&&c.description)||''};const t=rowTr
 function renderMeta(el,meta){el.textContent='';
  const desc=String((meta&&meta.description)||'').trim();
  if(desc)el.appendChild(document.createTextNode(desc));
- else{const e=document.createElement('span');e.className='empty';e.textContent='no description';el.appendChild(e);}
+ else {const e=document.createElement('span');e.className='empty';e.textContent='no description';el.appendChild(e);}
  const t=meta&&meta.trust;if(!t)return;
  const line=document.createElement('span');line.className='meta-trust';
  const chip=(cls,text)=>{const s=document.createElement('span');s.className=cls;s.textContent=text;line.appendChild(s);};
@@ -1705,7 +1705,7 @@ function show(id){const n=byId[id];if(!n)return false;const ty=typeOf[id]||'Unty
 let centerTimer,centerCommits=0;window.__camCenters=0;
 function centerOn(ele,delay){clearTimeout(centerTimer);
  const go=()=>{cy.resize();cy.stop();window.__camCenters=++centerCommits;cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});};
- if(delay)centerTimer=setTimeout(go,260);else{cy.stop();window.__camCenters=++centerCommits;cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});}}
+ if(delay)centerTimer=setTimeout(go,260);else {cy.stop();window.__camCenters=++centerCommits;cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});}}
 /* Emphasise a node and its immediate neighbourhood. One gesture for a concept,
    a folder and a map: selection should mean the same thing on this canvas
    whatever was selected, and it used to mean three things — a concept dimmed the
@@ -1887,11 +1887,11 @@ const ANIMATE_MAX=250;
    a graph that appears laid out beats a graph that arrives slowly. */
 function animateMode(){return cy.nodes().filter(n=>!n.isParent()).length>ANIMATE_MAX?false:'end';}
 function layoutOpts(name){const base={animate:animateMode(),padding:40,nodeOverlap:24,avoidOverlap:true,spacingFactor:1.2,nodeDimensionsIncludeLabels:true};
- if(name==='fcose')return{...base,name:'fcose',quality:'default',nodeRepulsion:6500,idealEdgeLength:160,nodeSeparation:100,packComponents:true};
- if(name==='dagre')return{...base,name:'dagre',rankDir:'TB',nodeSep:26,rankSep:55,edgeSep:12};
- if(name==='cola')return{...base,name:'cola',maxSimulationTime:2500,edgeLength:160,nodeSpacing:8};
- if(name==='cose')return{...base,name:'cose',nodeRepulsion:9000,idealEdgeLength:170};
- return{...base,name};}
+ if(name==='fcose')return {...base,name:'fcose',quality:'default',nodeRepulsion:6500,idealEdgeLength:160,nodeSeparation:100,packComponents:true};
+ if(name==='dagre')return {...base,name:'dagre',rankDir:'TB',nodeSep:26,rankSep:55,edgeSep:12};
+ if(name==='cola')return {...base,name:'cola',maxSimulationTime:2500,edgeLength:160,nodeSpacing:8};
+ if(name==='cose')return {...base,name:'cose',nodeRepulsion:9000,idealEdgeLength:170};
+ return {...base,name};}
 async function runLayout(name){if(await ensureLayout(name))cy.layout(layoutOpts(name)).run();else layoutSel.value='cose';}
 layoutSel.onchange=e=>{if(clustered)return;runLayout(e.target.value);};
 layoutSel.value=LAYOUT;
@@ -1953,7 +1953,7 @@ function addBoxes(){
    comes back and every drag would move the wrong thing. */
 let altHeld=false;
 function setBoxHandles(){cy.nodes(':parent').forEach(n=>{
- if(altHeld){n.grabify();n.unpanify();}else{n.ungrabify();n.panify();}});}
+ if(altHeld){n.grabify();n.unpanify();}else {n.ungrabify();n.panify();}});}
 addEventListener('keydown',e=>{if(e.key==='Alt'&&!altHeld){altHeld=true;setBoxHandles();}});
 addEventListener('keyup',e=>{if(e.key==='Alt'&&altHeld){altHeld=false;setBoxHandles();}});
 addEventListener('blur',()=>{if(altHeld){altHeld=false;setBoxHandles();}});
@@ -2003,7 +2003,7 @@ function setClustered(on){if(on===clustered)return;if(on&&treeMode)setTree(false
      on its own.) */
   applyGraphFilter();
   clusterLayout();
- }else{
+ }else {
   removeBoxes();
   runLayout(layoutSel.value);}}
 btnCluster.onclick=()=>setClustered(!clustered);
@@ -2037,7 +2037,7 @@ function setTree(on){if(on===treeMode)return;if(on&&clustered)setClustered(false
      an animated run from (0,0) is unreliable; cut to the tree and fit. */
   cy.layout({name:'breadthfirst',directed:true,roots:cy.getElementById(DIR),animate:false,padding:40,spacingFactor:1.6,avoidOverlap:true}).run();
   fitGraph();
- }else{
+ }else {
   cy.batch(()=>{cy.edges('.tree').remove();cy.nodes('.dir').remove();cy.edges().removeClass('linkhid');});
   runLayout(layoutSel.value);}}
 btnTree.onclick=()=>setTree(!treeMode);
@@ -2566,7 +2566,7 @@ function syncFoldAll(){const d=foldable(),all=d.length>0&&d.every(x=>collapsedDi
  const lbl=all?'Expand all folders':'Collapse all folders';foldAllBtn.title=lbl;foldAllBtn.setAttribute('aria-label',lbl);}
 foldAllBtn.onclick=()=>{const d=foldable();if(!d.length)return;
  if(d.every(x=>collapsedDirs.has(x)))collapsedDirs.clear();
- else{d.forEach(x=>collapsedDirs.add(x));collapsedDirs.delete('.');}
+ else {d.forEach(x=>collapsedDirs.add(x));collapsedDirs.delete('.');}
  refreshTree();};
 /* What the Indexes tab did, as a filter over the same tree: same rows, fewer of
    them, the structure they sit in intact. Opening a reserved file releases it —
@@ -2651,7 +2651,7 @@ function openReserved(kind,path){fileSel=path;
   if(d&&d.synthesized){body.innerHTML='<div class="body">'+listingHtml(d.listing)+'</div>';
    body.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>openFile(x.getAttribute('data-go')));}
   else done((d&&d.body)||'');});
- else{type.textContent='update log · §9';
+ else {type.textContent='update log · §9';
   LOGS=null;getLogs().then(logs=>{const l=logs.find(x=>x.path===path);done((l&&l.content)||'');});}}
 
 /* ── tags ── */
@@ -2905,7 +2905,7 @@ var openPalette=null;
    if(a.dataset.slug===''||a.dataset.slug===SELF_SLUG){close();goToGraph(id);return;}
    location.href=t;return;}
   const p=a.dataset.path;if(!p)return;const t=target(p);
-  if(newTab){window.open(t,'_blank');close();}else{location.href=t;}}
+  if(newTab){window.open(t,'_blank');close();}else {location.href=t;}}
  /* The Concepts group is the one that costs a request, so it is debounced and
     sequenced: only the newest answer may land, and a slow one that lost the race
     is dropped rather than overwriting what the reader is looking at now. */
@@ -3228,7 +3228,7 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
    const act=item.dataset.act;closeMenu();
    if(act==='default')post('default',{slug:slug});
    else if(act==='rename'){editing=slug;confirming=null;render();focusEdit();}
-   else{confirming=slug;editing=null;render();}});}
+   else {confirming=slug;editing=null;render();}});}
  function closeMenu(){
   const el=panel.querySelector('.ws-menu');if(el)el.remove();
   const open=panel.querySelector('.ws-menu-btn[aria-expanded=true]');if(open)open.setAttribute('aria-expanded','false');
@@ -3620,4 +3620,7 @@ try{if(!localStorage.getItem('okf-hello')){
 
 /* ── a small hello for the curious ── */
 try{console.log('%cokf%c — knowledge as code. '+NODES.length+' concepts, one graph.','color:#e21e1e;font-weight:700;font-size:15px','color:inherit');}catch(e){}
+
+/* The page's entry. The core is every part that still shares one scope,
+   joined by web/vite.config.js in the order the parts run. */
 </script></body></html>

@@ -84,4 +84,4 @@ a [Ruby 2.4 floor](design/ruby-floor.md), exactly
 [three runtime dependencies](design/runtime-dependencies.md), and a
 [core/shell split](design/core-shell-split.md) that keeps all logic pure and
 testable without disk. Everything else — no ActiveSupport, no build step at
-install, no JavaScript toolchain — follows from those.
+install, no JavaScript toolchain outside a checkout — follows from those.

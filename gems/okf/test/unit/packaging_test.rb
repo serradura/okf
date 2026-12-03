@@ -72,8 +72,9 @@ class OKF::PackagingTest < OKF::TestCase
   end
 
   # web/ is the graph page's source: the parts lib/okf/render/graph/template.html.erb
-  # is built from (web/build.rb). The gem ships the built template, which is
-  # all OKF::Render::Graph reads; the parts are for someone editing the page.
+  # is built from (web/build.rb), and the pin of the node toolchain that bundles
+  # its script. The gem ships the built template, which is all
+  # OKF::Render::Graph reads; the rest is for someone editing the page.
   # A new top-level directory ships unless the gemspec rejects it, so without
   # the reject entry every part would go out twice — once inside the template,
   # once loose beside it.

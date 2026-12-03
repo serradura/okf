@@ -7,6 +7,7 @@ require "bundler/gem_tasks"
 require "rake/testtask"
 
 BROWSER_DIR = File.expand_path("test/browser", __dir__)
+WEB_DIR = File.expand_path("web", __dir__)
 
 # Every browser task shells out to npx from test/browser. `env` carries the
 # knobs playwright.config.js reads: OKF_SLOWMO (pause between actions, so a
@@ -246,31 +247,35 @@ end
 # not just a CI failure after the fact.
 task build: "skill:verify"
 
-# The graph page's template is built from the parts in web/src — web/build.rb
-# holds their order and the one rule that joins them. `web:build` writes the
-# template; `web:verify` and test/unit/web_sources_test.rb both fail when the
-# two disagree, and `build` depends on `web:verify` for the reason it depends
-# on `skill:verify`: a release with a drifted template becomes impossible
-# rather than a CI failure after the fact.
+# The graph page's template is built from web/src (web/build.rb): Vite bundles
+# the script, and the html and css parts go around it. `web:build` needs node
+# and writes the template. `web:verify` needs none, and it and
+# test/unit/web_sources_test.rb both fail when the template is not what web/src
+# builds. `build` depends on `web:verify` for the reason it depends on
+# `skill:verify`: a release with a drifted template becomes impossible rather
+# than a CI failure after the fact.
 namespace :web do
-  desc "Rebuild lib/okf/render/graph/template.html.erb from the parts in web/src"
-  task :build do
-    require_relative "web/build"
-
-    File.binwrite(WebSources::TARGET, WebSources.build)
-    puts "template.html.erb built from #{WebSources::PARTS.length} parts"
+  desc "Install the graph page's build toolchain (node), exactly as web/package-lock.json pins it"
+  task :setup do
+    Dir.chdir(WEB_DIR) { sh "npm ci" }
   end
 
-  desc "Fail unless lib/okf/render/graph/template.html.erb is exactly what web/src builds"
+  desc "Rebuild lib/okf/render/graph/template.html.erb: Vite bundles web/src/js, the html and css parts go around it"
+  task :build do
+    require_relative "web/build"
+    abort "the page's build toolchain is not installed: run `bundle exec rake web:setup`" unless File.directory?(File.join(WEB_DIR, "node_modules"))
+
+    Dir.chdir(WEB_DIR) { sh "npx vite build" }
+    File.binwrite(WebSources::TARGET, WebSources.build)
+    puts "template.html.erb built"
+  end
+
+  desc "Fail unless lib/okf/render/graph/template.html.erb is what web/src builds (needs no node)"
   task :verify do
     require_relative "web/build"
 
-    built = WebSources.build
-    current = File.binread(WebSources::TARGET)
-    unless built == current
-      abort "template.html.erb has drifted from web/src (first at line #{WebSources.first_difference(built, current)}): " \
-            "edit the part under web/src, then run `bundle exec rake web:build`"
-    end
+    problems = WebSources.problems
+    abort problems.join("\n") unless problems.empty?
   end
 end
 

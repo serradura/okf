@@ -19,10 +19,12 @@ directory, minus a reject list: `test/`, `bin/`, `web/`, the Gemfile, the
 Rakefile, `.gitignore`, `.rubocop.yml`, `AGENTS.md`, `CLAUDE.md`, and the
 gemspec itself.
 
-`web/` holds the graph page's source, the parts its template is built from
-([the server](../structure/the-server.md)). The built template ships under
-`lib/` and is all the gem reads. Shipping the parts as well would put the page
-in the gem twice, once assembled and once in pieces.
+`web/` holds the graph page's source, the parts its template is built from, and
+the pin of the node toolchain that bundles its script (`package.json`, the
+lockfile, `vite.config.js`; [the server](../structure/the-server.md)). The built
+template ships under `lib/` and is all the gem reads. Shipping the parts as well
+would put the page in the gem twice, once assembled and once in pieces, and the
+toolchain belongs to a checkout, never to an install.
 `test/unit/packaging_test.rb` pins both halves: `web/` stays out, and the
 template stays in.
 

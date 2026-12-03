@@ -19,6 +19,18 @@
   body names from another host no longer shows. Its two limits, `'unsafe-inline'`
   and all of jsDelivr allowed, are named there.
 
+## 2026-12-03
+
+* **Change**: the graph page's script is
+  [bundled by Vite](structure/the-server.md) from `web/src/js`, and the html
+  and css parts go around it. Vite is pinned at 7 because its Rollup keeps the
+  parts' text and comments; 8's Rolldown reprints every line. The template
+  stamps digests of the script's sources and of the script itself, so
+  `web:verify` and the suite still catch drift with no node installed.
+  `rake web:setup` installs the toolchain from a committed lockfile, and `web/`
+  still does not ship ([packaging](design/packaging.md),
+  [runtime dependencies](design/runtime-dependencies.md)).
+
 ## 2026-12-02
 
 * **Change**: the graph page boots from one JSON element. Every server-side

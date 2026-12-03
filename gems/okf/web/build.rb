@@ -1,111 +1,100 @@
 # frozen_string_literal: true
 
-# The graph page's source, and the one rule that assembles it.
+require "digest"
+
+# The graph page's source, and the rules that assemble it and check it.
 #
-# lib/okf/render/graph/template.html.erb is built from the parts under web/src:
-# its sections, cut at the `── name ──` banners the file already carried, so a
-# part is a section and its name is the banner's. Joined in PARTS order they
-# are the template, plus one ERB comment saying so — and an ERB comment renders
-# as nothing, so the page a reader gets is the same bytes either way.
+# lib/okf/render/graph/template.html.erb is built in two halves. The markup and
+# the styles are parts under web/src/html and web/src/css, joined in the order
+# below. The script is web/src/js, bundled by Vite (web/vite.config.js) into
+# web/dist/page.js and inlined between the two halves. One ERB comment after the
+# doctype says so and stamps two digests: of the sources the script was built
+# from, and of the script as inlined. An ERB comment renders as nothing.
 #
-# Edit a part, run `bundle exec rake web:build`, commit both. Order is
-# load-bearing: CSS later in the list outranks CSS earlier, and the script runs
-# top to bottom in one scope. test/unit/web_sources_test.rb fails when the
-# template and the parts disagree, and `rake build` refuses to package one that
-# drifted.
+# Building needs node (`bundle exec rake web:build`). Checking does not:
+# #problems rebuilds the shell from its parts, re-digests the inlined script
+# against its stamp and the sources against theirs. So the suite and `rake
+# build` catch a template edited in place and a part edited without a rebuild
+# on a machine with no JavaScript toolchain at all — CI's, for one.
 #
-# Nothing here ships: the gemspec rejects web/, and an installed gem carries
-# only the built template, which OKF::Render::Graph reads as it always has.
-# Loaded by the Rakefile and the suite, so it holds to the gem's 2.4 floor.
+# Nothing here ships: the gemspec rejects web/. The Rakefile and the suite load
+# it, so it holds to the gem's 2.4 floor.
 module WebSources
-  ROOT = File.expand_path("src", __dir__)
-  TARGET = File.expand_path("../lib/okf/render/graph/template.html.erb", __dir__)
+  WEB = __dir__
+  ROOT = File.expand_path("src", WEB)
+  TARGET = File.expand_path("../lib/okf/render/graph/template.html.erb", WEB)
+  SCRIPT = File.expand_path("dist/page.js", WEB)
 
   DOCTYPE = "<!doctype html>"
 
-  # ASCII only: the parts are joined as bytes, and this is spliced into them.
-  MARKER = "<%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: " \
-           "a change made here is overwritten, and the suite fails until it is. %>"
-
-  PARTS = %w[
+  # The markup and the styles around the script, in order. Order is
+  # load-bearing: a later stylesheet outranks an earlier one.
+  BEFORE_SCRIPT = %w[
     html/head.html
-    css/base.css
-    css/app-shell.css
-    css/main-column.css
-    css/shared-controls.css
-    css/search-tools.css
-    css/segmented.css
-    css/section-head.css
-    css/chips.css
-    css/graph-view.css
-    css/filters.css
-    css/bundles-panel.css
-    css/inspector.css
-    css/markdown.css
-    css/diagram-viewer.css
-    css/bundle-switcher.css
-    css/keys-sheet.css
-    css/bundle-count.css
-    css/mobile-nav.css
-    css/catalog.css
-    css/files.css
-    css/tags.css
-    css/stats.css
-    css/type-autocomplete.css
-    css/map-listing.css
-    css/concept-preview.css
-    css/compact.css
-    css/tablet.css
+    css/base.css css/app-shell.css css/main-column.css css/shared-controls.css
+    css/search-tools.css css/segmented.css css/section-head.css css/chips.css
+    css/graph-view.css css/filters.css css/bundles-panel.css css/inspector.css
+    css/markdown.css css/diagram-viewer.css css/bundle-switcher.css css/keys-sheet.css
+    css/bundle-count.css css/mobile-nav.css css/catalog.css css/files.css css/tags.css
+    css/stats.css css/type-autocomplete.css css/map-listing.css css/concept-preview.css
+    css/compact.css css/tablet.css
     html/body.html
-    js/payload.js
-    js/cytoscape.js
-    js/boot-layout.js
-    js/mermaid.js
-    js/diagram-viewer.js
-    js/inspector.js
-    js/splitters.js
-    js/trust.js
-    js/graph-filters.js
-    js/layout.js
-    js/cluster.js
-    js/file-tree.js
-    js/authored-layer.js
-    js/link-layer.js
-    js/fit.js
-    js/views.js
-    js/full-text-search.js
-    js/catalog.js
-    js/files.js
-    js/tags.js
-    js/stats.js
-    js/theme.js
-    js/map-payload.js
-    js/log-payload.js
-    js/command-palette.js
-    js/search-bridge.js
-    js/bundles-panel.js
-    js/concept-preview.js
-    js/mobile.js
-    js/keyboard.js
-    js/deep-links.js
-    js/first-visit.js
-    js/hello.js
-    html/tail.html
   ].freeze
+  AFTER_SCRIPT = %w[html/tail.html].freeze
 
-  # The template, as bytes. Refuses rather than guessing when PARTS and the
-  # directory disagree: a part left out of the list would vanish from the page
-  # with nothing to say so, and a listed part that is gone is a typo.
-  def self.build
-    unlisted = files - PARTS
-    missing = PARTS - files
-    raise "web/src has parts PARTS does not list: #{unlisted.join(", ")}" unless unlisted.empty?
-    raise "PARTS lists parts web/src does not have: #{missing.join(", ")}" unless missing.empty?
+  # What the script is built from besides web/src/js: the toolchain's pin and
+  # its configuration. A change to either can change the bundle.
+  BUILD_INPUTS = %w[package.json package-lock.json vite.config.js].freeze
 
-    page = PARTS.map { |part| File.binread(File.join(ROOT, part)) }.join
-    raise "#{PARTS.first} must open with #{DOCTYPE}" unless page.start_with?(DOCTYPE)
+  STAMPED = / sources:([0-9a-f]{64}) script:([0-9a-f]{64}) %>/.freeze
 
-    page.sub(DOCTYPE, DOCTYPE + MARKER)
+  # The template, as bytes, from the shell parts and the script Vite built.
+  # `<%` in the script is written `<%%`, ERB's literal, so no byte of it is
+  # ever read as a tag.
+  def self.build(script = File.binread(SCRIPT))
+    listing = shell_listing
+    raise listing.join("; ") unless listing.empty?
+    raise "the built script contains a closing script tag" if script.downcase.include?("</script")
+
+    inlined = script.gsub("<%", "<%%")
+    before, after = shell
+    raise "#{BEFORE_SCRIPT.first} must open with #{DOCTYPE}" unless before.start_with?(DOCTYPE)
+
+    head(before, sources_digest, digest(inlined)) + inlined + after
+  end
+
+  # Every way the template differs from what web/src builds, as messages, or
+  # none. Needs no node. +sources+ is the digest the stamp must carry.
+  def self.problems(template = File.binread(TARGET), sources: sources_digest)
+    listing = shell_listing
+    return listing unless listing.empty?
+
+    stamp = template.match(STAMPED)
+    return [ "template.html.erb carries no build stamp: run `bundle exec rake web:build`" ] unless stamp
+
+    stamped_sources, stamped_script = stamp.captures
+    before, after = shell
+    expected = head(before, stamped_sources, stamped_script)
+    unless template.start_with?(expected) && template.end_with?(after) && template.length >= expected.length + after.length
+      line = first_difference(expected, template[0, expected.length]) || "after the script"
+      return [ "the markup or styles in template.html.erb differ from web/src, first at line #{line}: " \
+               "edit the part under web/src/html or web/src/css, then run `bundle exec rake web:build`" ]
+    end
+
+    found = []
+    unless digest(template[expected.length...(template.length - after.length)]) == stamped_script
+      found << "the script in template.html.erb is not the one its stamp names, so it was edited in place: " \
+               "edit web/src/js, then run `bundle exec rake web:build`"
+    end
+    unless sources == stamped_sources
+      found << "web/src/js or the build config changed since the template was built: run `bundle exec rake web:build`"
+    end
+    found
+  end
+
+  # Every html and css part on disk, relative and sorted.
+  def self.shell_files
+    files.reject { |part| part.start_with?("js/") }
   end
 
   # Every file under web/src, relative and sorted. Dotfiles stay out, so a
@@ -117,7 +106,18 @@ module WebSources
        .sort
   end
 
-  # The first line two builds disagree on, 1-based — what a drift message needs
+  # The digest of everything the script is built from: each file under
+  # web/src/js and each BUILD_INPUTS file, with its path, in sorted order.
+  def self.sources_digest
+    scripts = Dir.glob(File.join(ROOT, "js", "**", "*")).select { |path| File.file?(path) }
+    sha = Digest::SHA256.new
+    (scripts.map { |path| path[(WEB.length + 1)..-1] } + BUILD_INPUTS).sort.each do |relative|
+      sha << relative << "\0" << File.binread(File.join(WEB, relative)) << "\0"
+    end
+    sha.hexdigest
+  end
+
+  # The first line two texts disagree on, 1-based — what a drift message needs
   # in place of two 260 KB strings.
   def self.first_difference(one, other)
     a = one.lines
@@ -125,4 +125,35 @@ module WebSources
     index = (0...[ a.length, b.length ].max).find { |i| a[i] != b[i] }
     index && (index + 1)
   end
+
+  # ASCII only: the stamp is spliced into bytes.
+  def self.head(before, sources, script)
+    stamp = "<%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here " \
+            "is overwritten, and the suite fails until it is. sources:#{sources} script:#{script} %>"
+    before.sub(DOCTYPE, DOCTYPE + stamp)
+  end
+  private_class_method :head
+
+  def self.shell
+    [ BEFORE_SCRIPT, AFTER_SCRIPT ].map { |parts| parts.map { |part| File.binread(File.join(ROOT, part)) }.join }
+  end
+  private_class_method :shell
+
+  # A part on disk the lists do not name would vanish from the page with
+  # nothing to say so; a listed part that is gone is a typo.
+  def self.shell_listing
+    listed = BEFORE_SCRIPT + AFTER_SCRIPT
+    found = []
+    unlisted = shell_files - listed
+    missing = listed - shell_files
+    found << "web/src has parts web/build.rb does not list: #{unlisted.join(", ")}" unless unlisted.empty?
+    found << "web/build.rb lists parts web/src does not have: #{missing.join(", ")}" unless missing.empty?
+    found
+  end
+  private_class_method :shell_listing
+
+  def self.digest(text)
+    Digest::SHA256.hexdigest(text)
+  end
+  private_class_method :digest
 end

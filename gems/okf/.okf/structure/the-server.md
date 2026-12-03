@@ -29,9 +29,23 @@ one also names the three seams that actually couple the sections
 
 Nobody edits `template.html.erb` directly. It is built from `web/src`, one part
 per section banner — `html/` for the shell, `css/` and `js/` for the sections —
-and `web/build.rb` holds their order and the one rule that joins them. Order is
-load-bearing: a later stylesheet outranks an earlier one, and the script runs
-top to bottom in one scope.
+in two halves:
+
+* **the shell**: the html and css parts, joined in the order `web/build.rb`
+  lists. A later stylesheet outranks an earlier one;
+* **the script**: `web/src/js`, bundled by Vite from `web/vite.config.js` and
+  inlined between the shell's two halves. The parts that still share one scope
+  are joined into a single module, the core, in the order they run, so every
+  top-level name stays visible to every part, as in the one script they were
+  cut from. `main.js` is the entry. A file under `web/src/js` that neither the
+  core lists nor anything imports fails the build.
+
+Vite is pinned at **7**, which bundles with Rollup. Rollup edits the source text
+in place, so the built script keeps every comment and nearly every byte of the
+parts. Vite 8 bundles with Rolldown, which reprints the code from its AST, drops
+every comment and reformats every line, and on the same parts that broke 33
+suite assertions that read the page's script. Moving to 8 means accepting that
+reprint, not just bumping a pin.
 
 The JS parts carry no ERB. Every server-side value reaches the script through
 one `<script type="application/json" id="okf-boot">` element, which `payload.js`
@@ -41,15 +55,26 @@ and ERB stays in the html parts, where the markup needs it. No JS part may
 contain `</script`, and no CSS part `</style`, not even in a comment: the HTML
 parser would end the element there.
 
-Edit a part, run `bundle exec rake web:build`, commit both.
-`test/unit/web_sources_test.rb` fails when the template and the parts
-disagree, when a file under `web/src` is missing from the list, or when a part
-breaks either rule above, and `rake
-build` depends on `web:verify`, so a drifted template cannot be released. The
-built file carries a single ERB comment that says so. An ERB comment renders as
-nothing, so the page is the same bytes it was before the split. `web/` does not
-ship ([packaging](../design/packaging.md)): an installed gem reads the built
-template and never sees the parts.
+Edit a part, run `bundle exec rake web:build`, commit both. Building needs node
+(`bundle exec rake web:setup` installs Vite once, exactly as the committed
+`web/package-lock.json` pins it). **Checking does not.** The built file carries
+one ERB comment that says it was built and stamps two digests: of what the
+script was built from (`web/src/js`, `package.json`, the lockfile,
+`vite.config.js`) and of the script as inlined. An ERB comment renders as
+nothing. `test/unit/web_sources_test.rb` and `rake web:verify` rebuild the
+shell from its parts and re-digest both, so they name each way of drifting
+without a JavaScript toolchain:
+
+* the markup or styles in the template differ from their parts;
+* the script differs from its stamp, so it was edited in place;
+* the sources differ from theirs, so a part changed without a rebuild;
+* a part is not listed, or breaks either rule above.
+
+`rake build` depends on `web:verify`, so a drifted template cannot be released.
+`<%` in the script is written `<%%`, ERB's literal, and a built script that
+contains `</script` is refused. `web/` does not ship
+([packaging](../design/packaging.md)): an installed gem reads the built template
+and never sees the parts or the toolchain.
 
 # One template, two modes
 
@@ -63,9 +88,9 @@ endpoints — which is why every browser spec runs twice, once against each.
 # The page stays self-contained, and two XSS defenses hold the line
 
 Only Cytoscape, marked and DOMPurify load from a CDN at boot; Mermaid, Panzoom,
-MiniSearch and the extra layout engines lazy-load on first use. No htmx and no
-bundler. Nothing is built at install or render time: the only build step is
-`rake web:build` joining the parts, which runs in a checkout.
+MiniSearch and the extra layout engines lazy-load on first use. No htmx, and
+nothing is built at install or render time: Vite runs only in a checkout, at
+`rake web:build`, and the gem ships its output inlined in the template.
 
 Two defenses, and a new render path that skips either one reopens the hole:
 

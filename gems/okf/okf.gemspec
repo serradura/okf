@@ -73,8 +73,10 @@ Gem::Specification.new do |spec|
   # call the three siblings made. `test/unit/packaging_test.rb` pins that.
   #
   # `web/` is the graph page's source — the parts
-  # lib/okf/render/graph/template.html.erb is built from. The built template
-  # ships and is all the gem reads; the parts would only ship the page twice.
+  # lib/okf/render/graph/template.html.erb is built from, and the pin of the
+  # node toolchain that bundles its script. The built template ships and is all
+  # the gem reads; the parts would only ship the page twice, and the toolchain
+  # is a checkout's, never an install's.
   # `test/unit/packaging_test.rb` pins that too.
   gemspec = File.basename(__FILE__)
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
