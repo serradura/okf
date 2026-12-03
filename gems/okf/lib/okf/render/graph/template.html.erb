@@ -1,4 +1,4 @@
-<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:04d843987362abfea5c5cc7c2c59ed4b3f649548e2f06d8ed1f1aaf7024ba007 script:de076586c1021d9db1a0a72636d067f407b4c29675ffb1307ff7389f3e6f6351 %><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:4cfd41b5900bcd6930d9ea4143856da8a06c9552b75c02c0fa1c6e65e010be6d script:14c6b224a8c4ac34711dc8560ab3463fcc200f9fcefe09834bec154a47e82558 %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -1452,6 +1452,32 @@ function getLogs(){return LOGS||(LOGS=EMBED?Promise.resolve(EMBED.logs):fetch(LO
    themselves: this module is the only one that writes it. */
 function freshLogs(){LOGS=null;return getLogs();}
 
+/* ── inspector ── */
+const gbody=document.querySelector('.graph-body'), sideBody=document.getElementById('side-body');
+const btnPanel=document.getElementById('btn-panel'), sideWiden=document.getElementById('side-widen');
+/* The inspector can have a stand-in. On a touch-sized viewport the preview card
+   (concept-preview.js) shows what this panel would, and registers here once it
+   has booted. While its active() holds, each door that would fill or raise
+   #side hands the call to it: select and centerOn (trust.js), showDir and
+   showLog (splitters.js), and openPanel and setSide below. It is read at call
+   time, so a call made before the card boots, or at a desktop width, takes the
+   inspector's own path. */
+let registeredStandIn=null;
+function setStandIn(s){registeredStandIn=s;}
+function standIn(){return registeredStandIn&&registeredStandIn.active()?registeredStandIn:null;}
+function setSide(s){if(standIn())s='hidden';gbody.setAttribute('data-side',s);btnPanel.setAttribute('aria-pressed',String(s!=='hidden'));
+ sideWiden.setAttribute('aria-pressed',String(s==='wide'));
+ sideWiden.querySelector('.wide').style.display=s==='wide'?'none':'block';
+ sideWiden.querySelector('.narrow').style.display=s==='wide'?'block':'none';}
+function openPanel(){if(standIn())return false;if(gbody.getAttribute('data-side')!=='hidden')return false;setSide('default');return true;}
+btnPanel.onclick=()=>setSide(gbody.getAttribute('data-side')==='hidden'?'default':'hidden');
+document.getElementById('side-close').onclick=()=>setSide('hidden');
+sideWiden.onclick=()=>setSide(gbody.getAttribute('data-side')==='wide'?'default':'wide');
+/* The inspector boots hidden on every screen (data-side="hidden" in the markup,
+   so the graph lays out at full width) — the first node select opens it via
+   openPanel. This sync just points the header buttons at that initial state. */
+setSide('hidden');
+
 /* ═══ the core ═════════════════════════════════════════════════════════════
    The parts web/vite.config.js lists after this one still share one scope:
    they read each other's top-level names, most of them in one cycle. So they
@@ -1548,31 +1574,6 @@ document.getElementById('dgv-close').onclick=closeDiagram;
 document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('.mermaid');if(m&&!dgv.contains(e.target))openDiagram(m);});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('mermaid')){e.preventDefault();openDiagram(e.target);}});
 
-/* ── inspector ── */
-const gbody=document.querySelector('.graph-body'), sideBody=document.getElementById('side-body');
-const btnPanel=document.getElementById('btn-panel'), sideWiden=document.getElementById('side-widen');
-/* The inspector can have a stand-in. On a touch-sized viewport the preview card
-   (concept-preview.js) shows what this panel would, and registers here once it
-   has booted. While its active() holds, each door that would fill or raise
-   #side hands the call to it: select and centerOn (trust.js), showDir and
-   showLog (splitters.js), and openPanel and setSide below. It is read at call
-   time, so a call made before the card boots, or at a desktop width, takes the
-   inspector's own path. */
-let registeredStandIn=null;
-function setStandIn(s){registeredStandIn=s;}
-function standIn(){return registeredStandIn&&registeredStandIn.active()?registeredStandIn:null;}
-function setSide(s){if(standIn())s='hidden';gbody.setAttribute('data-side',s);btnPanel.setAttribute('aria-pressed',String(s!=='hidden'));
- sideWiden.setAttribute('aria-pressed',String(s==='wide'));
- sideWiden.querySelector('.wide').style.display=s==='wide'?'none':'block';
- sideWiden.querySelector('.narrow').style.display=s==='wide'?'block':'none';}
-function openPanel(){if(standIn())return false;if(gbody.getAttribute('data-side')!=='hidden')return false;setSide('default');return true;}
-btnPanel.onclick=()=>setSide(gbody.getAttribute('data-side')==='hidden'?'default':'hidden');
-document.getElementById('side-close').onclick=()=>setSide('hidden');
-sideWiden.onclick=()=>setSide(gbody.getAttribute('data-side')==='wide'?'default':'wide');
-/* The inspector boots hidden on every screen (data-side="hidden" in the markup,
-   so the graph lays out at full width) — the first node select opens it via
-   openPanel. This sync just points the header buttons at that initial state. */
-setSide('hidden');
 /* ── drag-resize splitters: inspector + files tree (persisted; dblclick resets) ── */
 function splitter(handle,host,cssVar,key,widthAt,opts){opts=opts||{};
  /* restore clamped to the current viewport — a width dragged on a desktop

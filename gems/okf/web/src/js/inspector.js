@@ -10,12 +10,12 @@ const btnPanel=document.getElementById('btn-panel'), sideWiden=document.getEleme
    inspector's own path. */
 let registeredStandIn=null;
 export function setStandIn(s){registeredStandIn=s;}
-function standIn(){return registeredStandIn&&registeredStandIn.active()?registeredStandIn:null;}
+export function standIn(){return registeredStandIn&&registeredStandIn.active()?registeredStandIn:null;}
 export function setSide(s){if(standIn())s='hidden';gbody.setAttribute('data-side',s);btnPanel.setAttribute('aria-pressed',String(s!=='hidden'));
  sideWiden.setAttribute('aria-pressed',String(s==='wide'));
  sideWiden.querySelector('.wide').style.display=s==='wide'?'none':'block';
  sideWiden.querySelector('.narrow').style.display=s==='wide'?'block':'none';}
-function openPanel(){if(standIn())return false;if(gbody.getAttribute('data-side')!=='hidden')return false;setSide('default');return true;}
+export function openPanel(){if(standIn())return false;if(gbody.getAttribute('data-side')!=='hidden')return false;setSide('default');return true;}
 btnPanel.onclick=()=>setSide(gbody.getAttribute('data-side')==='hidden'?'default':'hidden');
 document.getElementById('side-close').onclick=()=>setSide('hidden');
 sideWiden.onclick=()=>setSide(gbody.getAttribute('data-side')==='wide'?'default':'wide');

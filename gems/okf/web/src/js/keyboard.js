@@ -4,7 +4,8 @@
    overlays before this one closes them. */
 import { SEARCH_ENDPOINT, HUB_PATH } from "./payload.js";
 import { esc } from "./lib/html.js";
-import { dgv, closeDiagram, goRail, SEARCH_PH, view, searchInput, setSide, gbody, fitGraph, deselect } from "okf:core";
+import { setSide, gbody } from "./inspector.js";
+import { dgv, closeDiagram, goRail, SEARCH_PH, view, searchInput, fitGraph, deselect } from "okf:core";
 /* 2 is no longer a special case: every one of these goes through the rail, so
    `3` reaches the Files tab from the Indexes tab — it used to call setView
    ('files') while already on it, early-return, and do nothing at all. */

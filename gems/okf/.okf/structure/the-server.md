@@ -43,8 +43,9 @@ The script is ES modules around one **core**:
 * **Modules** import what they use and export what others read. They are
   `payload.js` (the boot values and the indexes derived from them), the pure
   helpers under `lib/` (`html`, `dirs`, `status`), Cytoscape's style, Mermaid,
-  the §8 map payload, the §9 log payload, and after the core, the touch card,
-  the mobile chrome, the keyboard, deep links, first visit and the hello.
+  the §8 map payload, the §9 log payload, the inspector, and after the core,
+  the touch card, the mobile chrome, the keyboard, deep links, first visit and
+  the hello.
   `lib/` holds no DOM and no page state at its top level, so `web/test`
   imports it under node (`rake web:test`).
 * **The core** is the parts that still share one scope, joined into one module
@@ -70,10 +71,18 @@ the core. Those writes became hooks, each kept by the part that owns the name:
 One write across parts is left, between two parts of the core: `trust.js` sets
 `shownId` in `splitters.js`.
 
-Only parts whose move kept the page's execution order were taken out of the
-core. `payload.js` already ran first, the leaves only declare, and the tail
-already ran last. `theme`, `bundles-panel` and `diagram-viewer` would have
-moved past other parts with side effects, so they stayed.
+Parts were taken out of the core only where their move kept the page's
+execution order, with one exception. `payload.js` already ran first, the leaves
+only declare, and the tail already ran last. `theme`, `bundles-panel` and
+`diagram-viewer` would have moved past other parts with side effects, so they
+stayed.
+
+The exception is `inspector.js`, which now runs before `boot-layout.js` and
+`diagram-viewer.js` instead of after them. At its top level it finds its
+elements, binds its three header buttons and syncs them to the
+`data-side="hidden"` the markup already boots with. Neither of the two parts it
+moved past reads any of that, so the canvas Cytoscape measures at boot is the
+same size. The browser suite, run on the move, agrees.
 
 The tail grows at its front. A part moved out to run after the core keeps its
 place only if it was the core's last part: `keyboard.js` was, then

@@ -31,7 +31,8 @@ import { esc } from "./lib/html.js";
 import { renderMarkdown } from "./mermaid.js";
 import { getIndex, listingHtml } from "./map-payload.js";
 import { freshLogs } from "./log-payload.js";
-import { cy, dgv, setStandIn, relList, select, getNodeMeta, renderMeta, getNodeBody, countCenter, focusNode } from "okf:core";
+import { setStandIn } from "./inspector.js";
+import { cy, dgv, relList, select, getNodeMeta, renderMeta, getNodeBody, countCenter, focusNode } from "okf:core";
 (function(){
  const card=document.getElementById('preview'),grip=document.getElementById('pv-grip'),
        head=document.getElementById('pv-head'),body=document.getElementById('pv-body'),

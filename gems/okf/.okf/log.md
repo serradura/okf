@@ -21,6 +21,12 @@
 
 ## 2026-12-03
 
+* **Change**: the inspector is a module the core imports, so it runs before the
+  core rather than third inside it ([the server](structure/the-server.md)).
+  That is the one extraction that changed the page's execution order. What
+  it does at its top level touches nothing the two parts it moved past read,
+  and the browser suite is green on it. The core is now the parts that still
+  read each other's names, almost all in one cycle.
 * **Change**: the touch card is a module that runs after the core, just
   before the mobile chrome, which is where it already ran
   ([the server](structure/the-server.md)). It registers as the inspector's

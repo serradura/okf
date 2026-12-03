@@ -22,3 +22,4 @@ import { styleSheet, MIN_ZOOM } from "./cytoscape.js";
 import { loadMermaid, renderMarkdown, rethemeMermaid } from "./mermaid.js";
 import { getIndex, listingHtml } from "./map-payload.js";
 import { getLogs, freshLogs } from "./log-payload.js";
+import { gbody, sideBody, setSide, openPanel, standIn } from "./inspector.js";
