@@ -99,6 +99,10 @@ module OKF::TUI
       @graph_facet = nil
       @search_focus = :results
       @search_mode = :fuzzy
+      # browse's date order — nil is reading order. Like @search_mode it is how
+      # the reader asked, not where they are, so switching views, bundles or
+      # reloading keeps it.
+      @order = nil
       @find = +"" # find-in-document, when the detail pane has focus
       @finding = false
       @find_index = 0
@@ -254,7 +258,8 @@ module OKF::TUI
             [ [ "↑↓ J/K", "scroll" ], [ "Tab", "pane" ], [ "/", "find in page" ], [ "f", "links" ] ] +
               (@find.empty? ? [] : [ [ "n/N", "next/prev match" ] ])
           else
-            [ [ "↑↓", "move" ], [ "Tab", "pane" ], [ "J/K", "scroll body" ], [ "/", "filter" ], [ "f", "links" ] ]
+            [ [ "↑↓", "move" ], [ "Tab", "pane" ], [ "J/K", "scroll body" ], [ "/", "filter" ], [ "f", "links" ],
+              [ "o", order_label ] ]
           end
         when :search
           # Both Enter and the whole key set change with focus, so the hints do too.
@@ -431,18 +436,32 @@ module OKF::TUI
       # on the object itself would compare a key against its own later state and
       # the cache would never invalidate. The active bundle is part of the key
       # too, or switching bundles would keep showing the previous ones list.
-      key = [ @filter.dup, workspace.active_slug ]
+      key = [ @filter.dup, workspace.active_slug, @order ]
       return @list_entries if @list_entries_key == key
 
+      @list_entries_key = key
+      @list_entries = @order ? ordered_entries : grouped_entries
+    end
+
+    def grouped_entries
       entries = []
       browse_groups.each do |dir, group|
         entries << { kind: :dir, label: dir == "." ? "(root)" : dir, count: group[:concepts].length }
         group[:reserved].each { |path| entries << { kind: :reserved, path: path } }
         group[:concepts].each { |row| entries << { kind: :concept, row: row } }
       end
+      entries
+    end
 
-      @list_entries_key = key
-      @list_entries = entries
+    # A date order is one list: a heading per folder would cut it back into
+    # folders and hide the order across them. The index and log files keep a
+    # block on top, in reading order — they have no catalog row and no date, and
+    # a link that lands on an index (open_reserved) has to find its entry.
+    def ordered_entries
+      groups = browse_groups
+      reserved = groups.flat_map { |_, group| group[:reserved] }.map { |path| { kind: :reserved, path: path } }
+      rows = OKF::Bundle::RowSort.sort(filtered_rows, by: @order[:by], order: @order[:order])
+      reserved + rows.map { |row| { kind: :concept, row: row } }
     end
 
     # The bundle as it sits on disk: each directory in turn, its index.md first,
@@ -499,7 +518,7 @@ module OKF::TUI
     # this facet, or go read this concept.
 
     attr_reader :workspace, :view, :pane, :cursor, :filter, :query, :searched, :prompt, :find, :find_index,
-      :graph_facet, :follow_cursor, :group_cursor, :member_cursor, :search_mode
+      :graph_facet, :follow_cursor, :group_cursor, :member_cursor, :search_mode, :order
 
     # Concepts the facet admits. Selecting `Capability` does not recompute link
     # degree — the counts stay the bundle's real ones — it narrows *which*
@@ -802,6 +821,47 @@ module OKF::TUI
       @message = "search: #{search_mode_label} — #{search_mode_note}"
     end
 
+    # ── browse order ─────────────────────────────────────────────────────────
+
+    # Reading order, then each date okf's catalog sorts by — newest first, then
+    # oldest. Built from RowSort's own lists, and on demand rather than as a
+    # constant: a constant would be evaluated when this file loads, which is
+    # before OKF::TUI.spec_capable? can refuse an okf that lacks RowSort.
+    def orders
+      sort = OKF::Bundle::RowSort
+      directions = [ sort::DEFAULT_ORDER ] + (sort::ORDERS - [ sort::DEFAULT_ORDER ])
+      [ nil ] + sort::BY.flat_map { |by| directions.map { |order| { by: by, order: order } } }
+    end
+
+    def order_label(order = @order)
+      return "reading order" if order.nil?
+
+      "#{order[:by]}, #{order[:order] == "asc" ? "oldest" : "newest"} first"
+    end
+
+    def order_date(row)
+      row[OKF::Bundle::RowSort.field(@order[:by])] if @order
+    end
+
+    # The cursor stays on what it was on: the list is reordered under it, and an
+    # index would leave it on whatever row moved into its place.
+    def cycle_order
+      follow_selection { @order = orders[(orders.index(@order).to_i + 1) % orders.length] }
+      @message = "order: #{order_label}#{@order ? " — undated concepts last" : " — the bundle as it sits on disk"}"
+    end
+
+    # The entry is read before the block runs: the order is part of the list's
+    # cache key, so once it changes the cursor's index means a different row.
+    def follow_selection
+      entry = selected_browse_entry
+      yield
+      index = entry && list_entries.index do |candidate|
+        candidate[:kind] == entry[:kind] &&
+          (entry[:kind] == :concept ? candidate[:row][:id] == entry[:row][:id] : candidate[:path] == entry[:path])
+      end
+      @cursor = index || selectable_indices.first.to_i
+    end
+
     # Does the search field have focus — i.e. do printable keys type into it?
     def editing_query?
       @view == :search && @search_focus == :field
@@ -889,6 +949,8 @@ module OKF::TUI
       when "/" then start_typing
       when "i" then focus_field if @view == :search
       when "e" then cycle_search_mode if @view == :search
+      # Handed back rather than swallowed outside browse — see "n" above.
+      when "o" then @view == :browse ? cycle_order : fallback(key)
       when "s" then switch(:search)
       when "r" then reload
       when "\r", "\n" then handle_return
@@ -1192,7 +1254,7 @@ module OKF::TUI
 
     def push_trail
       @trail << { slug: workspace.active_slug, view: @view, pane: @pane, cursor: @cursor,
-                  scroll: @scroll, detail_scroll: @detail_scroll, filter: @filter.dup }
+                  scroll: @scroll, detail_scroll: @detail_scroll, filter: @filter.dup, order: @order }
       @trail.shift while @trail.length > MAX_TRAIL
     end
 
@@ -1207,6 +1269,8 @@ module OKF::TUI
       @view = spot[:view]
       @pane = spot[:pane]
       @filter = spot[:filter].dup
+      # The cursor was an index into the list as ordered then.
+      @order = spot[:order]
       @list_entries_key = nil
       @cursor = spot[:cursor]
       @scroll = spot[:scroll]

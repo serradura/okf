@@ -65,7 +65,10 @@ when "N" then findable? ? step_match(-1) : fallback(key)
 
 Without `fallback`, `n` and `N` were simply swallowed in the bundles view and
 rename was unreachable. Any new letter that means two things in two views needs
-the same treatment.
+the same treatment — and so does one that means something in only one view
+today, because the next view to want it inherits the swallow. Browse's `o` (the
+date order) is written that way from the start:
+`when "o" then @view == :browse ? cycle_order : fallback(key)`.
 
 Worth knowing that a find now survives until `Esc` rather than until `Enter`, so
 the window in which `n` means "next match" is longer than it used to be.

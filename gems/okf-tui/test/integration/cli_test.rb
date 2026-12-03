@@ -92,6 +92,20 @@ module Integration
       end
     end
 
+    # Browse's `o` sorts through Bundle::RowSort, and against an okf without it
+    # the first press is a NameError inside a frame. So the boot check asks for
+    # it — proven by taking it away, not by reading the probe's source.
+    test "the v0.2 capability check refuses an okf without the row order browse sorts by" do
+      assert OKF::TUI.spec_capable?, "the resolved okf should satisfy it"
+
+      row_sort = OKF::Bundle.send(:remove_const, :RowSort)
+      begin
+        refute OKF::TUI.spec_capable?, "an okf without Bundle::RowSort passed the boot check"
+      ensure
+        OKF::Bundle.const_set(:RowSort, row_sort)
+      end
+    end
+
     private
 
     # StringIO is not a tty, which is exactly the point for every case above.

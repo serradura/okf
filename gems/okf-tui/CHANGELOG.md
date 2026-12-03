@@ -7,11 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`o` orders browse by date.** It cycles reading order, then `generated` and
+  `verified`, each newest first and then oldest first — okf's own order, the
+  one `okf catalog --sort` prints, so concepts with no date come last either
+  way. Ordered, the list is flat and each row leads with its date (`—` for
+  none); `index.md` and `log.md` stay on top, named by path. The cursor stays on
+  the concept it was on, and the order survives switching views, bundles and
+  reloading. The footer names the current order.
+- **The detail pane shows when a concept was last verified**, beside `updated`,
+  for concepts that recorded a verification.
+
 ### Changed
 
 - **The `okf` floor moves to 2.2.1**, the kernel this gem now develops against.
   `test/unit/gemspec_test.rb` makes the floor follow every okf bump. Nothing in
   this gem changed for it, and the published 1.1.0 keeps working on okf 2.2.0.
+- **okf-tui refuses to start on an okf without `Bundle::RowSort`**, through the
+  capability check it already runs at boot, naming the missing surface.
 
 ## [1.1.0] - 2026-08-22
 

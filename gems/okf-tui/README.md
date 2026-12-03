@@ -34,7 +34,7 @@ an explicit act, here the `a` key.
 | View | Answers |
 |------|---------|
 | **1 bundles** | What can I open, which is active, which is the default — the registry's groups, and all registry config |
-| **2 browse**  | What is in the bundle, in reading order — `index.md`, `log.md`, then each directory |
+| **2 browse**  | What is in the bundle, in reading order — `index.md`, `log.md`, then each directory; `o` orders it by date instead |
 | **3 search**  | Which concept covers X — across *every bundle in scope*, ranked together, in whichever of okf's engines answers it |
 | **4 graph**   | What shape is its knowledge — narrow by type, tag or dir, or pick a concept to go read |
 | **5 health**  | Is it legal, well curated, and well structured — findings on the left (`validate`, `lint`, hubs), standing on the right (dir cohesion, the arcs between dirs, stats) |
@@ -42,6 +42,11 @@ an explicit act, here the `a` key.
 
 Browse is where okf's §6 map lands too: `/index` narrows the list to the way in
 each directory authored, one row per directory, and opens the authored file.
+
+`o` answers "what changed last?" and "what has gone longest unchecked?": it
+cycles the list through `generated` and `verified`, newest first and then oldest
+first, as one flat list with each row's date — the same order `okf catalog
+--sort` prints, undated concepts last.
 
 ## Two axes, kept apart
 

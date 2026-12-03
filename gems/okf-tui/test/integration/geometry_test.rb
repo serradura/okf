@@ -21,6 +21,8 @@ module Integration
       "bundles filtered" => "1/mal",
       "browse" => "2",
       "browse filtered" => "2/decay",
+      "browse ordered" => "2o",
+      "browse ordered filtered" => "2oooo/decay",
       "browse body" => "2<tab>",
       "browse find" => "2<tab>/registry",
       "browse links" => "2f",

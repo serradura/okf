@@ -24,6 +24,7 @@ test/
   integration/
     geometry_test.rb          every row is exactly the terminal width
     browse_test.rb            reading order, rendering, find-in-body
+    order_test.rb             browse by date, against `okf catalog --sort`
     search_test.rb            deferred search, focus, escalation, the held corpus
     graph_test.rb             facets, and following a concept out
     dirs_test.rb              okf's directory set, and the dir facet

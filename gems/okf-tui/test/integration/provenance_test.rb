@@ -23,6 +23,17 @@ module Integration
       assert_includes frame, "updated 2026-08-12T09:00:00Z by human:maintainer"
     end
 
+    # The latest verification, beside the generation — the date `o` sorts by.
+    test "a verified concept says when it was last verified, and an unverified one does not" do
+      verified = app_for(dirs: "provenance", keys: "2")
+      verified.open_concept("ledger")
+      assert_includes plain(frame_for(verified, size: [ 120, 40 ])), "verified 2026-08-12T09:30:00Z"
+
+      never = app_for(dirs: "provenance", keys: "2")
+      never.open_concept("draft-note")
+      refute_match(/verified \d/, plain(frame_for(never, size: [ 120, 40 ])))
+    end
+
     test "a v0.1 timestamp still shows, and no actor is invented for it" do
       # §13.1 lifts `timestamp:` to generated_at per key. The date survives; the
       # actor was never recorded, and printing one would be the false provenance

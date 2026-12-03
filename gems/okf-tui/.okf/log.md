@@ -1,5 +1,17 @@
 # Update Log
 
+## 2026-12-03
+
+* **Browse orders by date** — [views](capabilities/views.md),
+  [the okf surface](capabilities/okf-surface.md). `o` cycles reading order,
+  `generated` and `verified`, each newest and then oldest first, through okf's
+  `Bundle::RowSort`, and a test holds every order to `okf catalog --sort --json`
+  asked in the same process. Ordered, the list goes flat, with the index and log
+  files on top so a link into an index still lands; the cursor follows the
+  concept. The detail pane shows the latest verification. `spec_capable?` asks
+  for `RowSort`, and the [key-routing](interaction/key-routing.md) trap is
+  avoided from the first line.
+
 ## 2026-08-22
 
 * **The project-local registry is `.okf.json`, and the TUI inherits that for

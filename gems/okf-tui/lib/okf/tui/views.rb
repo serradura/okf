@@ -541,7 +541,7 @@ module OKF::TUI
       left = Ui.box(
         concept_list(app, left_width - 2, height - 2),
         width: left_width, height: height,
-        title: browse_list_title(app), active: app.pane == :list
+        title: Ui.clip(browse_list_title(app), left_width - 4), active: app.pane == :list
       )
 
       right = Ui.box(
@@ -553,11 +553,15 @@ module OKF::TUI
       Ui.hjoin(left, right)
     end
 
+    # Clipped by the caller: the order and a filter together outgrow the pane at
+    # 80 columns, and an unclipped title breaks the frame rather than the text.
     def browse_list_title(app)
-      app.filter.empty? ? "concepts" : "concepts /#{app.filter}"
+      title = app.order ? "concepts · #{app.order_label}" : "concepts"
+      app.filter.empty? ? title : "#{title} /#{app.filter}"
     end
 
-    # The list, grouped under directory headings, windowed around the cursor.
+    # The list, grouped under directory headings — or, ordered by a date, one
+    # flat list — windowed around the cursor.
     def concept_list(app, width, height)
       entries = app.list_entries
       return empty_list(app, width) if entries.empty?
@@ -573,7 +577,7 @@ module OKF::TUI
             row.add(" (#{entry[:count]})", :bright_black)
           end
         elsif entry[:kind] == :reserved
-          reserved_row(entry, index == app.cursor, width)
+          reserved_row(entry, index == app.cursor, width, full_path: !app.order.nil?)
         else
           concept_row(app, entry[:row], index == app.cursor, width)
         end
@@ -592,15 +596,17 @@ module OKF::TUI
     end
 
     # index.md and log.md are structure, not concepts, so they read differently
-    # in the list: a file name rather than a title, and no type dot.
-    def reserved_row(entry, selected, width)
-      name = File.basename(entry[:path])
+    # in the list: a file name rather than a title, and no type dot. With no
+    # folder heading above it — an ordered list has none — the name is the path,
+    # or every folder's index.md would read the same.
+    def reserved_row(entry, selected, width, full_path: false)
+      name = full_path ? entry[:path] : File.basename(entry[:path])
 
       Ui.line(width) do |row|
         row.add(selected ? "▸ " : "  ", :cyan, :bold)
         row.add("▪ ", :bright_black)
         row.add(name, selected ? :bright_white : :bright_black, :bold)
-        row.add(name == "index.md" ? "  the way in" : "  the log", :bright_black)
+        row.add(File.basename(name) == "index.md" ? "  the way in" : "  the log", :bright_black)
       end
     end
 
@@ -608,6 +614,7 @@ module OKF::TUI
       Ui.line(width) do |row|
         row.add(selected ? "▸ " : "  ", :cyan, :bold)
         row.add("● ", type_colour(item[:type]))
+        row.add("#{short_date(app.order_date(item)).ljust(10)}  ", :bright_black) if app.order
 
         label = item[:title].to_s.empty? ? item[:id] : item[:title]
         if selected
@@ -619,6 +626,14 @@ module OKF::TUI
         findings = app.model.findings_for(item)
         row.add(" ▲#{findings.length}", :yellow) unless findings.empty?
       end
+    end
+
+    # The day the row sorted by, in UTC — the same reading okf sorts with, so two
+    # rows never show a day order the list contradicts. A date okf cannot read
+    # sorts as none, and shows as none.
+    def short_date(value)
+      time = OKF.parse_time(value, utc: true)
+      time ? time.utc.strftime("%Y-%m-%d") : "—"
     end
 
     # The right-hand pane: frontmatter, then the body rendered as markdown.
@@ -704,6 +719,15 @@ module OKF::TUI
             r.add(" by ", :bright_black)
             r.add(item[:generated_by].to_s, :white)
           end
+        end
+      end
+
+      # Only a concept that recorded a verification has one to show; the tier
+      # below already says when it has none.
+      unless item[:verified_at].to_s.empty?
+        rows << Ui.line(width) do |r|
+          r.add("  verified ", :bright_black)
+          r.add(item[:verified_at].to_s, :white)
         end
       end
 
@@ -1597,6 +1621,11 @@ module OKF::TUI
         [ "", "a dir reaches everything beneath it, as okf's --dir does" ],
         [ "Enter", "on a concept: open it in browse" ],
         [ "Esc", "clear the facet" ]
+      ] ],
+      [ "Browse (view 2)", [
+        [ "o", "order the list: reading order → generated → verified, newest then oldest" ],
+        [ "", "one flat list, each row led by its date; undated concepts come last" ],
+        [ "", "either way, and index.md / log.md stay on top — okf catalog --sort's order" ]
       ] ],
       [ "Following links (view 2)", [
         [ "f", "list what this document links to — a concept body, an index, the log" ],

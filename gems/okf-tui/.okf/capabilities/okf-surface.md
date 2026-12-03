@@ -30,10 +30,15 @@ here.
 | `Registry` | `Workspace` | the bundles view, and the only writes this gem makes |
 | `CLI::Command` ref grammar | `Refs` | `@slug`, bare `@`, `@group`, and the refusal of `@all` |
 | `Concept` trust/status | `Model#trust_posture`, `#status_posture` | the v0.2 chips and the one verdict |
+| `Bundle::RowSort`, `OKF.parse_time` | `App#ordered_entries`, `Views#short_date` | browse's `o` — the list by `generated_at` or `verified_at`, and the day on each row |
 
-Two of those are pinned against the CLI rather than trusted: the directory tree
-is asserted against `okf dirs --json`, and the cohesion table against
-`okf graph --traffic`, so the screen and the command cannot drift apart.
+Three of those are pinned against the CLI rather than trusted: the directory
+tree is asserted against `okf dirs --json`, the cohesion table against
+`okf graph --traffic`, and browse's date order against `okf catalog --sort
+--json`, so the screen and the command cannot drift apart. The order is the one
+most worth pinning: a `generated:` that names only a day is a different instant
+in every time zone unless both sides read it the same way, and the kernel reads
+it as UTC midnight so that they do.
 
 # The two probes
 
@@ -42,6 +47,13 @@ can do, rather than inferring it from a version number. That is
 [okf-capability-drift](/decisions/okf-capability-drift.md), and it is why this
 gem carries [no version ceilings](/decisions/no-version-ceilings.md): a probe
 degrades a feature, a ceiling refuses to install.
+
+`spec_capable?` asks for `Bundle::RowSort` too, since okf 2.3 — the first `o`
+in browse against an older kernel would otherwise be a NameError inside a
+frame. Its test takes the constant away and expects the refusal, rather than
+reading the probe and agreeing with it. And the list of orders `o` cycles is
+built when asked, not as a constant: a constant is evaluated when `app.rb`
+loads, which is before the probe gets to say which gem is wrong.
 
 The one place the coupling is sharper than a probe can cover is the search
 facade — [search-facade-coupling](/decisions/search-facade-coupling.md) is the

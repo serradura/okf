@@ -50,6 +50,8 @@ module OKF
     # in the graph — and each of them is a question only okf can answer:
     # `Bundle#okf_version` for what the bundle declares, and
     # `Bundle::RowFilter.shows_trust?` for whether a derived tier is one to claim.
+    # Browse's date order is okf's too: `Bundle::RowSort`, which arrived in okf
+    # 2.3 with the `OKF.parse_time` the rows' short dates are read through.
     #
     # Against an okf without them the failure is a NoMethodError from inside a
     # frame, which is a crash where the screen should have been. Refusing at boot
@@ -57,7 +59,8 @@ module OKF
     def self.spec_capable?
       OKF::Bundle.method_defined?(:okf_version) &&
         defined?(OKF::Bundle::RowFilter) &&
-        OKF::Bundle::RowFilter.respond_to?(:shows_trust?)
+        OKF::Bundle::RowFilter.respond_to?(:shows_trust?) &&
+        defined?(OKF::Bundle::RowSort)
     end
 
     # ── layout: the primitives every screen draws through ──

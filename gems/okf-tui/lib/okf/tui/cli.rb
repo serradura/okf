@@ -92,7 +92,7 @@ module OKF
       def start(refs)
         return incompatible_okf("cannot answer a search — OKF::Bundle::Search is missing across/prepare/with") unless
           OKF::TUI.search_capable?
-        return incompatible_okf("does not speak OKF v0.2 — Bundle#okf_version or RowFilter.shows_trust? is missing") unless
+        return incompatible_okf("does not speak OKF v0.2 — Bundle#okf_version, RowFilter.shows_trust? or RowSort is missing") unless
           OKF::TUI.spec_capable?
 
         # okf has already said what was wrong with the ref on @err.
