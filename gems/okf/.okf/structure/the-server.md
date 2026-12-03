@@ -47,17 +47,26 @@ The script is ES modules around one **core**:
   `lib/` holds no DOM and no page state at its top level, so `web/test`
   imports it under node (`rake web:test`).
 * **The core** is the parts that still share one scope, joined into one module
-  in the order they run. They read each other's names, and some reassign them:
-  `concept-preview.js` wraps six functions from other parts by reassigning
-  them and bumps the camera counter in `trust.js`. An import is read-only, so
-  these stay together until those writes become explicit hooks. `core.js` is
-  the core's one import list, because a name may be imported once per module.
+  in the order they run. They read each other's names. `core.js` is the core's
+  one import list, because a name may be imported once per module.
 
-  Writes that became hooks stay with their owner. A log is the one payload
-  that grows while the page is open, so every door that shows one reads it
-  fresh through `freshLogs()`, and `log-payload.js` is the only part that
-  writes `LOGS`. The mobile files list reopens through `unfoldRoot()`, and
-  `files.js` is the only part that writes `foldedByRoot`.
+An import is read-only, so a part that writes another part's name cannot leave
+the core. Those writes became hooks, each kept by the part that owns the name:
+
+* the touch card is the inspector's **stand-in**. It registers with
+  `setStandIn` in `inspector.js`, and while it is active, `select`, `centerOn`,
+  `showDir`, `showLog`, `openPanel` and `setSide` hand their call to it.
+  `concept-preview.js` used to reassign all six;
+* `countCenter()` in `trust.js` bumps the camera counter the browser suite
+  reads (`window.__camCenters`), and the card's band-pan counts through it too;
+* a log is the one payload that grows while the page is open, so every door
+  that shows one reads it fresh through `freshLogs()`, and `log-payload.js` is
+  the only part that writes `LOGS`;
+* the mobile files list reopens through `unfoldRoot()`, and `files.js` is the
+  only part that writes `foldedByRoot`.
+
+One write across parts is left, between two parts of the core: `trust.js` sets
+`shownId` in `splitters.js`.
 
 Only parts whose move kept the page's execution order were taken out of the
 core. `payload.js` already ran first, the leaves only declare, and the tail

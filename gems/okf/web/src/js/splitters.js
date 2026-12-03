@@ -77,7 +77,7 @@ interceptMdLinks(document.getElementById('fp-body'),()=>fileSel,id=>openFile(id)
 /* Clicking a folder node (tree mode) or an area box (cluster mode) opens that
    directory's §8 index entry in the inspector: the authored map when one
    exists, the synthesized listing when not. */
-function showDir(dir){getIndex().then(dirs=>{const d=dirs.find(x=>x.dir===dir);if(!d)return;
+function showDir(dir){const p=standIn();if(p)return p.showDir(dir);getIndex().then(dirs=>{const d=dirs.find(x=>x.dir===dir);if(!d)return;
  const opened=openPanel();sideBody.scrollTop=0;
  shownId=d.dir==='.'?'index':d.dir+'/index'; /* pseudo-id: relative links in the map resolve against its directory */
  const label=d.dir==='.'?BUNDLE:d.dir+'/';
@@ -91,7 +91,7 @@ function showDir(dir){getIndex().then(dirs=>{const d=dirs.find(x=>x.dir===dir);i
  sideBody.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>select(a.getAttribute('data-go')));
  if(opened)requestAnimationFrame(()=>cy.resize());});}
 /* A log.md link opens the history in the inspector, fetched fresh. */
-function showLog(path){freshLogs().then(logs=>{const l=logs.find(x=>x.path===path);if(!l)return;
+function showLog(path){const p=standIn();if(p)return p.showLog(path);freshLogs().then(logs=>{const l=logs.find(x=>x.path===path);if(!l)return;
  const opened=openPanel();sideBody.scrollTop=0;
  shownId=path.replace(/\.md$/,'');
  sideBody.innerHTML=`<span class="type">update log · §9</span><h2 class="title">${esc(path)}</h2><div class="body" id="dir-body"></div>`;

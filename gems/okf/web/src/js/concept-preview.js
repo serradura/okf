@@ -11,16 +11,21 @@
    swap in place while the camera walks to the new node. Three snaps — dragged,
    flicked, tapped or arrowed.
 
-   Four seams with the rest of the page, and they stay this narrow on purpose:
-   · openPanel() returns false here, which is the whole of what suppresses the
-     takeover — data-side stays "hidden" for show(), showDir() and showLog()
-     alike, so the grid is `1fr 0px` and #stage keeps the screen.
-   · select() is wrapped, not rewritten: cy's tap handler, goToGraph, the hash
-     deep-link and the palette all reach the card through the same door.
+   One seam with the rest of the page, and it stays this narrow on purpose: the
+   card registers as the inspector's stand-in (setStandIn, inspector.js), and
+   while it is active the inspector's doors hand their calls to it.
+   · openPanel() returns false. select(), showDir() and showLog() already come
+     here rather than to the panel, so this is the backstop: whatever else
+     reaches show() leaves data-side "hidden", the grid `1fr 0px` and #stage
+     with the screen.
+   · select() reaches the card rather than the panel: cy's tap handler,
+     goToGraph, the hash deep-link and the palette all arrive through the same
+     door.
    · centerOn() aims at a band rather than the centre — cy.center() would park
      the selected node underneath the card describing it.
    · setSide() is pinned to "hidden", so `\` cannot raise an inspector that
-     show() never fills. ── */
+     show() never fills.
+   · showDir() and showLog() fill the card, for the reason fillDir gives. ── */
 (function(){
  const card=document.getElementById('preview'),grip=document.getElementById('pv-grip'),
        head=document.getElementById('pv-head'),body=document.getElementById('pv-body'),
@@ -140,7 +145,7 @@
   const rp=e.renderedPosition(), p=cy.pan();
   const dx=r.width/2-rp.x, dy=band/2-rp.y;
   if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
-  cy.stop();window.__camCenters=++centerCommits;
+  cy.stop();countCenter();
   cy.animate({pan:{x:p.x+dx,y:p.y+dy},duration:420,easing:'ease-in-out-cubic'});}
 
  /* ---- gestures ---------------------------------------------------------- */
@@ -187,27 +192,21 @@
  MOBILE_MQ.addListener&&MOBILE_MQ.addListener(()=>{if(!isTouch())close();});
 
  /* ---- the seams --------------------------------------------------------- */
- const _openPanel=openPanel;
- openPanel=function(){if(isTouch())return false;return _openPanel();};
- const _setSide=setSide;
- setSide=function(s){return _setSide(isTouch()?'hidden':s);};
- const _centerOn=centerOn;
- /* remembered, because a folder tap centres before its index has been fetched —
-    the card raises afterwards and re-aims at the band it now leaves */
- centerOn=function(ele,delay){if(!isTouch())return _centerOn(ele,delay);aimed=ele;panToBand(ele);};
- const _showDir=showDir, _showLog=showLog;
- showDir=function(dir){if(!isTouch())return _showDir(dir);fillDir(dir);};
- showLog=function(path){if(!isTouch())return _showLog(path);fillLog(path);};
- const _select=select;
- select=function(id){
-  if(!isTouch())return _select(id);
-  const ele=cy.getElementById(id);if(!ele||!ele.length)return;
-  if(!fill(id))return;
-  /* raise first: the card is already at its snap by the time focusNode pans, so
-     the band is measured once and the camera moves once */
-  raise();
-  focusNode(ele,false);
-  try{if(decodeURIComponent((location.hash||'').slice(1))!==id)location.hash=encodeURIComponent(id);}catch(e){}};
+ /* The card is the inspector's stand-in while isTouch() holds (inspector.js
+    reads it at every call). centerOn's ele is remembered, because a folder tap
+    centres before its index has been fetched — the card raises afterwards and
+    re-aims at the band it now leaves. */
+ setStandIn({active:isTouch,
+  centerOn(ele){aimed=ele;panToBand(ele);},
+  showDir:fillDir, showLog:fillLog,
+  select(id){
+   const ele=cy.getElementById(id);if(!ele||!ele.length)return;
+   if(!fill(id))return;
+   /* raise first: the card is already at its snap by the time focusNode pans, so
+      the band is measured once and the camera moves once */
+   raise();
+   focusNode(ele,false);
+   try{if(decodeURIComponent((location.hash||'').slice(1))!==id)location.hash=encodeURIComponent(id);}catch(e){}}});
  /* A bare-canvas tap deliberately does NOT dismiss the card. It used to, on the
     reasoning that the gesture means "never mind" — but the dots are small, the
     misses constant, and the card kept closing by accident, which is what made

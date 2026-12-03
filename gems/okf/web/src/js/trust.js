@@ -84,9 +84,12 @@ function show(id){const n=byId[id];if(!n)return false;const ty=typeOf[id]||'Unty
    pan would read 1 on that first synchronous read.
    test/browser/specs/camera-races.spec.js pins all three. */
 let centerTimer,centerCommits=0;window.__camCenters=0;
-function centerOn(ele,delay){clearTimeout(centerTimer);
- const go=()=>{cy.resize();cy.stop();window.__camCenters=++centerCommits;cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});};
- if(delay)centerTimer=setTimeout(go,260);else{cy.stop();window.__camCenters=++centerCommits;cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});}}
+/* The one place the counter moves. The touch card's band-pan (concept-preview.js)
+   is a committed camera move too, so it counts through here as well. */
+function countCenter(){window.__camCenters=++centerCommits;}
+function centerOn(ele,delay){const p=standIn();if(p)return p.centerOn(ele);clearTimeout(centerTimer);
+ const go=()=>{cy.resize();cy.stop();countCenter();cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});};
+ if(delay)centerTimer=setTimeout(go,260);else{cy.stop();countCenter();cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});}}
 /* Emphasise a node and its immediate neighbourhood. One gesture for a concept,
    a folder and a map: selection should mean the same thing on this canvas
    whatever was selected, and it used to mean three things — a concept dimmed the
@@ -106,7 +109,8 @@ function focusNode(ele,opened){if(!ele||!ele.length)return;
  linkReveal(ele);
  ele.closedNeighborhood().removeClass('dim');ele.addClass('hl');
  centerOn(ele,opened);}
-function select(id){const ele=cy.getElementById(id);if(!ele.length)return;const opened=show(id);
+function select(id){const p=standIn();if(p)return p.select(id);
+ const ele=cy.getElementById(id);if(!ele.length)return;const opened=show(id);
  focusNode(ele,opened);
  try{if(decodeURIComponent((location.hash||'').slice(1))!==id)location.hash=encodeURIComponent(id);}catch(e){}}
 cy.on('tap','node',e=>{const t=e.target;

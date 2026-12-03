@@ -1,10 +1,8 @@
 /* ═══ the core ═════════════════════════════════════════════════════════════
-   The parts web/vite.config.js lists after this one still share one scope.
-   They read each other's top-level names, and some reassign them —
-   concept-preview wraps six functions declared in other parts and bumps
-   trust's camera counter — which an ES module import cannot do. So they are
-   joined into one module, and this is its import list: one list, because a
-   name may be imported only once per module.
+   The parts web/vite.config.js lists after this one still share one scope:
+   they read each other's top-level names, most of them in one cycle. So they
+   are joined into one module, and this is its import list: one list, because
+   a name may be imported only once per module.
 
    Everything the core takes from the modules around it is named here, and the
    build refuses a name used without its import (web/plugins.js), so this list

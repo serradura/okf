@@ -21,6 +21,16 @@
 
 ## 2026-12-03
 
+* **Change**: the touch card no longer reassigns six of the page's functions.
+  It registers as the inspector's stand-in (`setStandIn`), and `select`,
+  `centerOn`, `showDir`, `showLog`, `openPanel` and `setSide` each hand their
+  call to it while it is active ([the server](structure/the-server.md)). Its
+  band-pan bumps the camera counter through `countCenter()`. One path changes:
+  a markdown link in an inspector left open across a resize to a phone width
+  now opens the card, as the panel's other links already did. Mutating each
+  door and running the browser suite showed that `centerOn`'s band aim is pinned
+  by no spec, and that `openPanel`'s check is now only a backstop. The other
+  doors each turned a card spec red.
 * **Change**: `log-payload.js` is the only part of the graph page's script that
   writes `LOGS`. The three doors that show a log (the inspector, the Files
   view, the touch card) used to clear it themselves before reading. They now
