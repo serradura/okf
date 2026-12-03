@@ -1,11 +1,11 @@
 /* ── view switching ── */
-let view='graph';
+export let view='graph';
 const inited={};
 /* Which views have a search, and what it is called there — one table, because
    three things need the same answer: the placeholder, whether `/` has anywhere
    to go, and (mirrored in CSS) whether the box is shown at all. Stats is the
    only view absent here: it reads, it does not filter. */
-const SEARCH_PH={graph:'search concepts…',catalog:'search concepts…',files:'filter files…',tags:'search tags…'};
+export const SEARCH_PH={graph:'search concepts…',catalog:'search concepts…',files:'filter files…',tags:'search tags…'};
 export function goToGraph(id){setView('graph');requestAnimationFrame(()=>select(id));}
 export function setView(v){if(v===view)return;view=v;document.getElementById('app').setAttribute('data-view',v);
  railActive();ctlBadge();
@@ -34,7 +34,7 @@ function activeRail(){return view==='files'&&fileSel===ROOT_INDEX?'index':view;}
    does not exist, and even for Files it would arrive without opening the map
    that makes it Index. The rail button already gets this right; this is how the
    keyboard and the palette borrow it instead of drifting from it. */
-function goRail(v){const b=document.querySelector('.rail-item[data-view="'+v+'"]');if(b)b.click();}
+export function goRail(v){const b=document.querySelector('.rail-item[data-view="'+v+'"]');if(b)b.click();}
 function railActive(){const v=activeRail();
  document.querySelectorAll('.rail-item').forEach(b=>b.classList.toggle('active',b.dataset.view===v));}
 /* The root map, opened. There is no longer a view to send anyone to instead:

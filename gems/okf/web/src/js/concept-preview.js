@@ -182,8 +182,14 @@
   else if(e.key==='ArrowDown'){e.preventDefault();if(i===0)close();else setSnap(SNAPS[i-1]);}
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();setSnap(snap==='peek'?'half':'peek');}});
  /* Esc closes what is on top, and the card is the bottom-most thing it can
-    reach — it is not modal, so every overlay above it answers first. */
- const covered=()=>!dgv.hidden||!kb.hidden||(swModal&&!swModal.hidden)||
+    reach — it is not modal, so every overlay above it answers first. That holds
+    because this listener is registered before keyboard.js's, which closes the
+    shortcut sheet and the diagram on the same key: in the other order the card
+    would find the overlay already gone and close too. So the sheet and the
+    switcher are read from the DOM here, not imported from keyboard.js, which an
+    import would run first. */
+ const kbSheet=document.getElementById('kb'),swDialog=document.getElementById('sw');
+ const covered=()=>!dgv.hidden||!kbSheet.hidden||(swDialog&&!swDialog.hidden)||
   document.getElementById('ws').classList.contains('open')||
   document.getElementById('filters').classList.contains('open');
  addEventListener('keydown',e=>{if(up&&e.key==='Escape'&&!covered())close();});

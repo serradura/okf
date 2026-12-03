@@ -2,7 +2,7 @@
    diagram to inspect it full screen; drag pans, wheel or pinch zooms. ── */
 let _panzoom=null;
 function loadPanzoom(){return _panzoom||(_panzoom=loadScript('https://cdn.jsdelivr.net/npm/@panzoom/panzoom@4.6.2/dist/panzoom.min.js','sha384-irdz3GZoyr9anVd5nSLy63Z39tLtMTNQFFKxhx/KM08C8NkKpZre6M/m4QCUeeB3').then(()=>window.Panzoom));}
-const dgv=document.getElementById('dgv'),dgvStage=document.getElementById('dgv-stage'),dgvPan=document.getElementById('dgv-pan');
+export const dgv=document.getElementById('dgv'),dgvStage=document.getElementById('dgv-stage'),dgvPan=document.getElementById('dgv-pan');
 let dgvPz=null,dgvBack=null,dgvSeq=0;
 function openDiagram(m){const src=m.dataset.src;if(!src||!m.querySelector('svg'))return;
  /* re-render from source rather than cloning the inline svg — mermaid scopes
@@ -18,7 +18,7 @@ function openDiagram(m){const src=m.dataset.src;if(!src||!m.querySelector('svg')
    dgvPz=Panzoom(dgvPan,{maxScale:10,minScale:.1,startScale:fit,canvas:true,step:.2});
    document.getElementById('dgv-close').focus();
   })).catch(()=>{});}
-function closeDiagram(){if(dgv.hidden)return;
+export function closeDiagram(){if(dgv.hidden)return;
  if(dgvPz){dgvPz.destroy();dgvPz=null;}
  dgv.hidden=true;dgvPan.innerHTML='';
  if(dgvBack){try{dgvBack.focus();}catch(e){}dgvBack=null;}}

@@ -33,7 +33,7 @@ cy.on('layoutstop',relaxZoom);relaxZoom();
    is the caller that reaches this hidden: leave the graph inside its 400ms window
    and it lands on nothing. Skip the fit when the canvas has no size — the graph
    keeps its last good zoom across the round trip. */
-function fitGraph(){if(!cyEl.clientWidth||!cyEl.clientHeight)return;relaxZoom();const bb=fitBox();if(!bb)return;
+export function fitGraph(){if(!cyEl.clientWidth||!cyEl.clientHeight)return;relaxZoom();const bb=fitBox();if(!bb)return;
  /* padding scales with the canvas — 60px is right on a desktop but eats a third
     of a phone's width */
  const w=cy.width(),h=cy.height(),pad=Math.min(60,Math.max(16,Math.round(w*.06)));

@@ -7,7 +7,7 @@
    is a rule a reader has to learn per panel instead of once. Within a group
    selections union (Service *or* Charter); across groups they intersect. */
 const activeTypes=new Set(), activeTags=new Set(), activeDirs=new Set();
-const searchInput=document.getElementById('search');
+export const searchInput=document.getElementById('search');
 const q={graph:'',catalog:'',files:'',tags:''};
 function applyGraphFilter(){const s=q.graph.toLowerCase();const ids=ftMatch(q.graph);
  cy.nodes().forEach(n=>{if(n.isParent()||n.hasClass('dir')||n.hasClass('ix'))return;const id=n.data('id');const t=typeOf[id]||'Untyped';const nt=tagsOf[id]||[];

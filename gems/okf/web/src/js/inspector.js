@@ -1,5 +1,5 @@
 /* ── inspector ── */
-const gbody=document.querySelector('.graph-body'), sideBody=document.getElementById('side-body');
+export const gbody=document.querySelector('.graph-body'), sideBody=document.getElementById('side-body');
 const btnPanel=document.getElementById('btn-panel'), sideWiden=document.getElementById('side-widen');
 /* The inspector can have a stand-in. On a touch-sized viewport the preview card
    (concept-preview.js) shows what this panel would, and registers here once it
@@ -11,7 +11,7 @@ const btnPanel=document.getElementById('btn-panel'), sideWiden=document.getEleme
 let registeredStandIn=null;
 function setStandIn(s){registeredStandIn=s;}
 function standIn(){return registeredStandIn&&registeredStandIn.active()?registeredStandIn:null;}
-function setSide(s){if(standIn())s='hidden';gbody.setAttribute('data-side',s);btnPanel.setAttribute('aria-pressed',String(s!=='hidden'));
+export function setSide(s){if(standIn())s='hidden';gbody.setAttribute('data-side',s);btnPanel.setAttribute('aria-pressed',String(s!=='hidden'));
  sideWiden.setAttribute('aria-pressed',String(s==='wide'));
  sideWiden.querySelector('.wide').style.display=s==='wide'?'none':'block';
  sideWiden.querySelector('.narrow').style.display=s==='wide'?'block':'none';}

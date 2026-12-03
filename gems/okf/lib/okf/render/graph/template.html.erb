@@ -1,4 +1,4 @@
-<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:00274a4351881b4537df185e2676fa25e11c27b73a830b88994c4de2a60166a1 script:03748209fd5bdc8bed6f2251a93ce54f5db26afaf19e6e542591d546324c7005 %><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:c55791e607d3433bec84b0c87114011ea846afd8d74e8ddc0b8a611024b0464c script:f5d09240f78b9b5a098608f124fd05234b90955302126e07dbb3f61ee3eb1f54 %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -3512,8 +3512,14 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
   else if(e.key==='ArrowDown'){e.preventDefault();if(i===0)close();else setSnap(SNAPS[i-1]);}
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();setSnap(snap==='peek'?'half':'peek');}});
  /* Esc closes what is on top, and the card is the bottom-most thing it can
-    reach — it is not modal, so every overlay above it answers first. */
- const covered=()=>!dgv.hidden||!kb.hidden||(swModal&&!swModal.hidden)||
+    reach — it is not modal, so every overlay above it answers first. That holds
+    because this listener is registered before keyboard.js's, which closes the
+    shortcut sheet and the diagram on the same key: in the other order the card
+    would find the overlay already gone and close too. So the sheet and the
+    switcher are read from the DOM here, not imported from keyboard.js, which an
+    import would run first. */
+ const kbSheet=document.getElementById('kb'),swDialog=document.getElementById('sw');
+ const covered=()=>!dgv.hidden||!kbSheet.hidden||(swDialog&&!swDialog.hidden)||
   document.getElementById('ws').classList.contains('open')||
   document.getElementById('filters').classList.contains('open');
  addEventListener('keydown',e=>{if(up&&e.key==='Escape'&&!covered())close();});
@@ -3591,7 +3597,10 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
  }
 })();
 
-/* ── keyboard ── */
+/* ── keyboard ──
+   A module that runs after the core. It has to: the touch card's Esc listener
+   (concept-preview.js) must be registered before this one, so it reads the
+   overlays before this one closes them. */
 /* 2 is no longer a special case: every one of these goes through the rail, so
    `3` reaches the Files tab from the Indexes tab — it used to call setView
    ('files') while already on it, early-return, and do nothing at all. */

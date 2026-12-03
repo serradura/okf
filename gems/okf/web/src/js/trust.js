@@ -123,6 +123,6 @@ cy.on('tap','node',e=>{const t=e.target;
 /* Clear the focus: drop the dim/highlight and let the hash forget the node, so a
    reload does not reselect it. Tapping empty canvas does this — but a dense graph
    leaves almost no empty canvas to hit, so Esc is bound to it too (keydown). */
-function deselect(){cy.elements().removeClass('dim hl');try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
+export function deselect(){cy.elements().removeClass('dim hl');try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
 cy.on('tap',e=>{if(e.target===cy)deselect();});
 

@@ -21,6 +21,12 @@
 
 ## 2026-12-03
 
+* **Change**: the keyboard is a module that runs after the core, where it
+  already ran last ([the server](structure/the-server.md)). The touch card's
+  Esc listener has to be registered before it, or Esc over the shortcut sheet
+  closes the card too. A probe that swapped the two showed exactly that, and no
+  browser spec covers it. So the card reads the sheet and the switcher from the
+  DOM instead of importing them from the keyboard.
 * **Change**: the §9 log payload is a module of its own, imported by the core
   rather than joined into it ([the server](structure/the-server.md)). It only
   declares, so running before the core instead of inside it changes nothing.
