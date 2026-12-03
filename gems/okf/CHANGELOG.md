@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`okf catalog --sort generated|verified` and `--order asc|desc`** order the
+  concepts by when they were generated or last verified, newest first by
+  default, after the filters. Concepts with no readable date come last in both
+  directions, and equal dates break by id. Sorted, the text view is one flat
+  list with each concept's date in front; `--json` keeps the same order. An
+  `--order` with no `--sort` is a usage error (exit 2). The ordering is
+  `OKF::Bundle::RowSort`, public for a caller that holds catalog rows.
 - **The catalog row carries `verified_at`** — the concept's latest
   `verified[].at`, the date a verification list answers "when was this last
   checked" with, or `null` when nothing carries a date. The latest by date, not
@@ -19,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cutoff and anything ordering by date read a frontmatter date the same way.
   `utc: true` reads a value with no zone as UTC, so an ordering is the same on
   every machine; the default keeps the linter's local reading.
+
+### Changed
+
+- **`--s` no longer abbreviates `--status` on `okf catalog`**: with `--sort`
+  beside it the prefix names two flags, and OptionParser refuses it as
+  ambiguous (exit 2). Spell the flag out.
 
 ## [2.2.1] - 2026-12-02
 

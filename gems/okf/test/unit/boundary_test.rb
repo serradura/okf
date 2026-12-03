@@ -10,7 +10,7 @@ class OKF::BoundaryTest < OKF::TestCase
   CORE = %w[
     path
     markdown/frontmatter markdown/links markdown/citations
-    concept bundle bundle/graph bundle/references
+    concept bundle bundle/graph bundle/references bundle/row_sort
     bundle/search bundle/search/index bundle/search/scan
     bundle/validator bundle/validator/result bundle/linter bundle/linter/report
   ].freeze

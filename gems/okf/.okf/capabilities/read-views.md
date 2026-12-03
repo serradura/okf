@@ -28,7 +28,7 @@ these views group by, for the price of a few rows.
 |------|-------|------------|
 | `index` | each directory's index body, type/tag rollup, child dirs, and concept listing | directory (root first) |
 | `dirs` | every directory with the concepts living directly in it | directory (root first) |
-| `catalog` | concepts with type, tags, link counts, status, and when each was generated and last verified | top-level dir |
+| `catalog` | concepts with type, tags, link counts, status, and when each was generated and last verified | top-level dir — or one list by date, with `--sort` |
 | `files` | files with titles | folder |
 | `references` | every on-disk `references/` directory, at any depth (§6.3), with each file's citers and the dangling §6.2 pointers | folder |
 | `types` | types (`@okf-eco format/frontmatter`) with their concepts | count |
@@ -165,6 +165,34 @@ unknown name is a usage error that lists the valid ones). Projection runs before
 emission, so an agent never pays tokens for a field it dropped: `okf index <dir>
 --except body,listing` is the lean directory skeleton, the difference between a few
 hundred bytes and hundreds of KB on a large bundle.
+
+# Ordering by date
+
+`catalog` takes `--sort generated|verified` and `--order asc|desc` (desc, the
+newest first, by default), so "what changed last?" and "what has gone longest
+without a check?" are one call each rather than a dump to sort by hand.
+`generated` reads `generated_at` — which a v0.1 `timestamp` lifts into —
+and `verified` reads `verified_at`, the latest verification. The order is
+[`Bundle::RowSort`](../structure/the-model.md)'s, the one the MCP catalog tool
+and the TUI also use, and it runs after the filters, so it orders what they kept.
+
+Three rules decide the order, and each answers a way it went wrong elsewhere:
+
+* **Undated rows come last, both ways.** First in a desc list they would read as
+  the newest; first in an asc list they would bury the oldest dated rows. The
+  catch is the review queue: `--sort verified --order asc | head` never shows the
+  concepts nobody verified, because they are at the end. Ask `--trust
+  unverified` for those first.
+* **Ties break by id ascending, both ways** — desc is not a reversed asc, or two
+  concepts with one timestamp would swap places between the orders.
+* **A plain date is UTC midnight.** Local midnight ranks a plain date before or
+  after a datetime of the same day depending on the machine.
+
+Ordered, the text view is one list rather than groups — a group per top-level
+dir would cut a bundle-wide order into one per group — and each line leads with
+the date it sorted by, `—` for none. `--order` without `--sort` is a usage
+error in the kernel's words; a value outside the lists is OptionParser's
+`invalid argument`, as on `tags --by`.
 
 # Narrowing and regrouping
 

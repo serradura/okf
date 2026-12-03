@@ -123,6 +123,12 @@ filter that matches nothing is an empty view, not an error: `okf tags <dir> --di
 billing --json` answers "which tags does the billing cluster use?",
 `okf catalog <dir> --tag auth` answers "what carries the auth tag?".
 
+Filters compose with an order. `okf catalog <dir> --sort generated --fields
+id,generated_at` answers "what changed last?". "What has gone longest without
+a check?" takes two calls, because undated rows sort last in both directions:
+`--trust unverified` for what was never verified, then `--sort verified --order
+asc` for the verified ones, oldest check first.
+
 **`--area` is deprecated.** It still works — matching the *first path segment*
 only, its old behavior unchanged — and prints `warning: --area is deprecated, use
 --dir` on stderr (stdout stays clean, so a `--json` consumer is unaffected). Same

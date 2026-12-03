@@ -327,6 +327,27 @@ module OKF
           "starting point (--dir when given, else the bundle root)") { |v| options[:depth] = v }
       end
 
+      # --sort/--order, for the list views that can order by date. The values are
+      # Bundle::RowSort's lists, the ones every surface checks against, and the
+      # check is OptionParser's value list — the convention `tags --by` and `lint
+      # --fail-on` already set, so a bad value reads the same on every verb.
+      def sort_flags(parser, options)
+        parser.on("--sort DATE", OKF::Bundle::RowSort::BY,
+          "order by date: #{OKF::Bundle::RowSort::BY.join(" | ")} (undated last)") { |v| options[:sort] = v }
+        parser.on("--order ORDER", OKF::Bundle::RowSort::ORDERS,
+          "with --sort: #{OKF::Bundle::RowSort::ORDERS.join(" | ")} (default desc)") { |v| options[:order] = v }
+      end
+
+      # The one combination the value lists cannot catch — an --order with no
+      # --sort — refused in the kernel's words. Returns the exit status to hand
+      # back, or nil when the pair is fine, like #depth_error.
+      def sort_error(options)
+        OKF::Bundle::RowSort.check!(options[:sort], options[:order])
+        nil
+      rescue OKF::Error => e
+        usage_error(e.message)
+      end
+
       # Checked here rather than with OptionParser's Integer coercion, which
       # accepts "-1" and "0x2" and reports in its own words. Returns the exit
       # status to hand back, or nil when the value is fine.

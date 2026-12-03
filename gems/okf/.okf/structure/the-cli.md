@@ -64,7 +64,8 @@ Do not re-implement any of these in a verb:
   verb inherits, so `okf lint @handbook` works without the verb knowing about
   registries.
 * **flags** — `json_flags`, `help_flag`, `projection_flags`, `filter_flags`,
-  `depth_flag`. `FILTER_KEYS` is the shared filter vocabulary.
+  `depth_flag`, `sort_flags`. `FILTER_KEYS` is the shared filter vocabulary;
+  `depth_error` and `sort_error` return the exit status of a bad value, or nil.
 * **filtering** — `filter_entries`, `dir_scope`, `under_dir?`, and the `--area`
   deprecation shim in `fold_area`.
 * **printing** — `print_inverted_index` is the shared shape behind `types`,

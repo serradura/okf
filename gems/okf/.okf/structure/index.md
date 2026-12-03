@@ -5,7 +5,7 @@ each file, and `test/unit/bundle_catalog_test.rb` fails if that stops being true
 in either direction — a file no concept names, or a concept naming a file that
 is gone.
 
-Fifty files, eight layers, and one rule underneath all of them: **the core is
+Fifty-one files, eight layers, and one rule underneath all of them: **the core is
 pure and the shell does the I/O.** `test/unit/boundary_test.rb` fails if a pure
 file names a shell class or touches `File`, `Dir`, `FileUtils` or stdio. Put new
 logic in the core; put new I/O in the shell.
@@ -13,7 +13,7 @@ logic in the core; put new I/O in the shell.
 Read it bottom-up — each layer depends only on the ones below it.
 
 * [The Format Layer](format-layer.md) - `lib/okf.rb`, `path.rb`, `safe_read.rb`, `version.rb`, `markdown/` — pure: paths, containment, frontmatter, links, citations.
-* [The Model](the-model.md) - `concept.rb`, `bundle.rb`, `bundle/graph.rb`, `references.rb`, `row_filter.rb`, `skeleton.rb` — pure: a bundle in memory, and every derived view of it.
+* [The Model](the-model.md) - `concept.rb`, `bundle.rb`, `bundle/graph.rb`, `references.rb`, `row_filter.rb`, `row_sort.rb`, `skeleton.rb` — pure: a bundle in memory, and every derived view of it.
 * [The Analysers](the-analysers.md) - `bundle/validator*.rb`, `bundle/linter*.rb` — pure: §11 conformance, and curation quality, kept deliberately apart.
 * [Search](search.md) - `bundle/search.rb` and its two engines — pure: the facade owns the rows, the engines own the matching.
 * [The Disk Shell](the-disk-shell.md) - `concept/file.rb`, `bundle/reader.rb`, `writer.rb`, `folder.rb`, `registry.rb` — where directories become bundles and back.

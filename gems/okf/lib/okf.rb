@@ -111,6 +111,7 @@ module OKF
   require "okf/bundle/graph"
   require "okf/bundle/references"
   require "okf/bundle/row_filter"
+  require "okf/bundle/row_sort"
   require "okf/bundle/skeleton"
   require "okf/bundle/search"
   # These two lines ARE the engine preference order. Each engine registers itself

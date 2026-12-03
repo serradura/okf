@@ -14,7 +14,7 @@ for it is in `.okf/` rather than here.
 | you want | read |
 | --- | --- |
 | the gem at a glance | [`.okf/overview.md`](.okf/overview.md) |
-| what a file under `lib/` does | [`.okf/structure/`](.okf/structure/) — one concept per layer, naming all fifty files |
+| what a file under `lib/` does | [`.okf/structure/`](.okf/structure/) — one concept per layer, naming all fifty-one files |
 | whether a verb already answers this | [`.okf/cli.md`](.okf/cli.md), [`.okf/capabilities/`](.okf/capabilities/) |
 | what the format's nouns mean here | [`.okf/model/`](.okf/model/) |
 | why a rule is a rule | [`.okf/design/`](.okf/design/) |

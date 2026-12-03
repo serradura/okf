@@ -321,5 +321,15 @@ module ByRegistry
         assert_match(/1 of 6 concepts/, human.out)
       end
     end
+
+    test "--sort orders a registered bundle the same as its directory" do
+      with_registry("v0_2") do
+        ids = json(okf("catalog", "@v0_2", "--sort", "generated", "--order", "asc", "--json"))
+              .fetch("concepts").map { |row| row.fetch("id") }
+
+        assert_equal %w[tables/legacy-orders tables/customers tables/orders
+                        metrics/revenue metrics/orders-daily references/skills/run-on-bigquery], ids
+      end
+    end
   end
 end

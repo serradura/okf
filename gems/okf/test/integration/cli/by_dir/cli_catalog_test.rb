@@ -440,5 +440,71 @@ module ByDir
       assert_equal({ "tables" => 1, "." => 0 }, stats.fetch("by_dir"),
         "the physical views keep the file where it lives")
     end
+
+    # ── --sort / --order ──
+    #
+    # v0_2 dates its six concepts so that no date order is the id order: two
+    # share a generated instant (the tie), legacy-orders dates through the
+    # v0.1 `timestamp` fallback, and only two were ever verified.
+
+    def sorted_ids(*flags)
+      result = okf("catalog", fixture("v0_2"), "--json", *flags)
+      assert_equal 0, result.status, result.err
+      json(result).fetch("concepts").map { |row| row.fetch("id") }
+    end
+
+    test "--sort generated lists the newest first, ties by id" do
+      assert_equal %w[metrics/orders-daily references/skills/run-on-bigquery metrics/revenue
+                      tables/orders tables/customers tables/legacy-orders],
+        sorted_ids("--sort", "generated")
+    end
+
+    test "--order asc lists the oldest first, and the tie still breaks by id" do
+      assert_equal %w[tables/legacy-orders tables/customers tables/orders
+                      metrics/revenue metrics/orders-daily references/skills/run-on-bigquery],
+        sorted_ids("--sort", "generated", "--order", "asc")
+    end
+
+    test "--sort verified puts the never-verified last, in both directions" do
+      never = %w[metrics/orders-daily metrics/revenue references/skills/run-on-bigquery tables/legacy-orders]
+
+      assert_equal %w[tables/orders tables/customers] + never, sorted_ids("--sort", "verified")
+      assert_equal %w[tables/customers tables/orders] + never, sorted_ids("--sort", "verified", "--order", "asc")
+    end
+
+    test "--sort orders what the filters kept, and --fields can drop the date it sorted by" do
+      assert_equal %w[tables/orders tables/customers tables/legacy-orders], sorted_ids("--dir", "tables", "--sort", "generated")
+      assert_equal %w[tables/legacy-orders tables/customers tables/orders],
+        sorted_ids("--dir", "tables", "--sort", "generated", "--order", "asc", "--fields", "id")
+    end
+
+    # Grouped by top-level dir, a global order would be cut into one order per
+    # group; the question --sort asks ("what changed last?") spans the bundle.
+    test "the text view is one flat list in date order, each line led by the date it sorted by" do
+      result = okf("catalog", fixture("v0_2"), "--sort", "verified")
+
+      assert_equal 0, result.status
+      assert_match(/\(6 concepts\) · verified, newest first/, result.out)
+      refute_match(%r{^  tables/ \(}, result.out, "no top-level dir groups")
+      lines = result.out.lines.grep(/·/).drop(1)
+      assert_match(%r{\A  2026-06-27T11:00:00Z  tables/orders  ·  Orders}, lines[0])
+      assert_match(%r{\A  2026-06-26T02:00:00Z  tables/customers  ·  }, lines[1])
+      assert_match(%r{\A  —\s+metrics/orders-daily  ·  }, lines[2], "an undated row says so rather than leaving a gap")
+    end
+
+    test "a --sort outside the list is a usage error" do
+      result = okf("catalog", fixture("v0_2"), "--sort", "updated")
+
+      assert_equal 2, result.status
+      assert_match(/invalid argument: --sort updated/, result.err)
+    end
+
+    test "--order without --sort is a usage error in the kernel's words" do
+      result = okf("catalog", fixture("v0_2"), "--order", "asc")
+
+      assert_equal 2, result.status
+      assert_equal "error: order needs sort (one of: generated, verified)\n", result.err
+      assert_empty result.out
+    end
   end
 end

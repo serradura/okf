@@ -26,8 +26,10 @@ mis-homed hubs, an uncurated tag layer — that is [refine](refine.md).
      completeness, freshness, provenance, attestation, migration, and hygiene.
      They are advisory; rank them by how much each hurts a reader navigating
      the graph. Read the stats' `trust` and `status` distributions for the
-     bundle's posture (how much is unverified, what is draft or deprecated),
-     and treat the Migration findings as an offer, not debt — §13 keeps a v0.1
+     bundle's posture (how much is unverified, what is draft or deprecated).
+     The review queue is `okf catalog <root> --trust unverified` first, then
+     `--sort verified --order asc` for the verified ones whose check is oldest.
+     Treat the Migration findings as an offer, not debt — §13 keeps a v0.1
      bundle consumable forever, and the [migrate playbook](migrate.md) carries
      the rewrite when the user wants it;
    - loose files can be legitimate terminal leaves, so judge each one before

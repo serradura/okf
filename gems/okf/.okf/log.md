@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+* **Feature**: `okf catalog --sort generated|verified --order asc|desc` orders
+  the concepts by date ([read views](capabilities/read-views.md)), through
+  `Bundle::RowSort` ([the model](structure/the-model.md)) — the one ordering the
+  MCP catalog tool and the TUI will share. Undated rows come last both ways,
+  ties break by id both ways, and the sorted text view is one flat list led by
+  each row's date.
 * **Feature**: the [catalog](capabilities/read-views.md) row carries
   `verified_at` — the [concept](model/concept.md)'s latest `verified[].at`, the
   one date a verification list answers "when was this last checked" with. The

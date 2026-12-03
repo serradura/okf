@@ -31,6 +31,12 @@ in/out link degree). Add `--json` to any for a machine substrate.
   applies the §5.4 default). `sources` is a count. Temporal fields render
   ISO 8601 (`stale_after` as `YYYY-MM-DD`). The `timestamp` column is retired —
   `--fields timestamp` is a usage error naming the valid fields.
+  `--sort generated|verified` orders the rows by `generated_at` or `verified_at`,
+  newest first; `--order asc` turns that around. Sorted, the text view is one
+  flat list, each line led by its date. **Undated rows come last in both
+  directions** and ties break by id, so `--sort verified --order asc` lists the
+  longest-unchecked *verified* concepts — the never-verified are at the end, and
+  `--trust unverified` is how you ask for them.
 - **`files`** — the folder tree: each concept's filename + title, grouped by
   directory. The "how it's organised" view. JSON: `{ bundle, count, files: [{ path,
   id, dir, type, title, description }] }`.

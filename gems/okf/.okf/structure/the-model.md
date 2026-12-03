@@ -18,9 +18,10 @@ resource: lib/okf/bundle.rb
 | `lib/okf/bundle/graph.rb` | nodes and edges, plus the type and tag indexes |
 | `lib/okf/bundle/references.rb` | the `references/` inventory and who cites what |
 | `lib/okf/bundle/row_filter.rb` | one predicate for `--type/--dir/--tag/--status/--trust` |
+| `lib/okf/bundle/row_sort.rb` | one date ordering for `--sort/--order` |
 | `lib/okf/bundle/skeleton.rb` | directories, the arcs between them, and the suggested cut |
 
-All six are **pure**. No `File`, no `Dir`, no stdio — `test/unit/boundary_test.rb`
+All seven are **pure**. No `File`, no `Dir`, no stdio — `test/unit/boundary_test.rb`
 fails the build if that changes.
 
 # Concept: the §5 vocabulary lives here
@@ -61,7 +62,7 @@ of every downstream v0.1-versus-v0.2 decision depends on that distinction.
 
 The two analysers that read all of this are [the-analysers](/structure/the-analysers.md).
 
-# Graph, Skeleton, References, RowFilter
+# Graph, Skeleton, References, RowFilter, RowSort
 
 `Graph.build` turns concepts into nodes and their links into edges, with
 `type_index` and `tag_index` alongside. `unlinked_ids` is the orphan set.
@@ -80,3 +81,13 @@ concepts citing each file, including the dangling ones.
 `shows_trust?` is the same gate `Concept` exposes, reachable from a catalog row.
 A second filter implementation is how two views come to disagree about what
 "matching" means.
+
+`RowSort.sort` is the same argument applied to order: the one date ordering
+behind `--sort/--order` in the CLI, `sort`/`order` on the MCP catalog tool, and
+the TUI's browse order. `BY` and `ORDERS` are the lists every surface checks a
+value against. Its rules are decisions, not defaults: dates read through
+`OKF.parse_time(utc: true)`, so a plain date ranks the same on every machine;
+rows with no readable date come last in both directions; ties break by id
+ascending in both, which is why desc is not a reversed asc. An `order` with no
+`sort` raises `OKF::Error` in one sentence, the kernel's words every surface
+repeats.
