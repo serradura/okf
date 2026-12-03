@@ -169,6 +169,43 @@ class OKF::ConceptTest < OKF::TestCase
     assert_equal :human_reviewed, concept.trust_tier
   end
 
+  test "verified_at is the latest verification, whatever order the list is in" do
+    concept = build("verified" => [ { "by" => "human:x", "at" => "2026-06-27T11:00:00Z" },
+                                    { "by" => "process:y", "at" => "2026-06-26T02:00:00Z" } ])
+
+    assert_equal "2026-06-27T11:00:00Z", concept.verified_at
+  end
+
+  test "verified_at reads a bare verified mapping, and keeps the value as written" do
+    assert_equal "2026-06-25T09:00:00Z", build("verified" => { "by" => "human:x", "at" => "2026-06-25T09:00:00Z" }).verified_at
+    assert_equal Date.new(2026, 8, 10), build("verified" => { "by" => "human:x", "at" => Date.new(2026, 8, 10) }).verified_at
+  end
+
+  # Local midnight would make the answer depend on the machine: in São Paulo the
+  # date is 03:00Z and would win; in Tokyo it is the previous day and would lose.
+  test "verified_at compares a plain date against a datetime as UTC midnight, in every zone" do
+    [ "America/Sao_Paulo", "Asia/Tokyo", "UTC" ].each do |zone|
+      with_time_zone(zone) do
+        concept = build("verified" => [ { "by" => "human:x", "at" => Date.new(2026, 8, 10) },
+                                        { "by" => "process:y", "at" => "2026-08-10T01:00:00Z" } ])
+
+        assert_equal "2026-08-10T01:00:00Z", concept.verified_at, "in #{zone}"
+      end
+    end
+  end
+
+  test "verified_at is nil when nothing was verified, or no verification carries a date" do
+    assert_nil build({}).verified_at
+    assert_nil build("verified" => []).verified_at
+    assert_nil build("verified" => { "by" => "human:x" }).verified_at
+    assert_nil build("verified" => { "by" => "human:x", "at" => "  " }).verified_at
+  end
+
+  test "verified_at prefers a parseable date, and shows a malformed one only when it is all there is" do
+    assert_equal "2026-01-01", build("verified" => [ { "at" => "2026-01-01" }, { "at" => "garbage" } ]).verified_at
+    assert_equal "later", build("verified" => [ { "at" => "soon" }, { "at" => "later" } ]).verified_at
+  end
+
   # ── §5.1 sources, and §13.1's Citations fallback ──
 
   test "reads sources as a list of mappings" do

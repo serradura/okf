@@ -73,7 +73,7 @@ module OKF
       LOG_BUDGET = 4_500
 
       # The catalog row, the projection vocabulary `fields` selects from.
-      CATALOG_FIELDS = %w[id title type description tags generated_at generated_by generated trust status
+      CATALOG_FIELDS = %w[id title type description tags generated_at generated_by generated verified_at trust status
                           stale_after sources backlog_ref dir top_dir links_out links_in].freeze
 
       GRAPH_VIEWS = %w[minimal hubs traffic].freeze

@@ -79,5 +79,20 @@ module OKF
       yield
       assert true
     end
+
+    # Runs the block with the process time zone set to +zone+. A plain date
+    # becomes a different instant in each zone when it meets `to_time`, so a test
+    # about ordering a date against a datetime has to pin the zone, or it passes
+    # on one machine and fails on the next. A method-level begin/ensure, which is
+    # safe on the 2.4 floor.
+    def with_time_zone(zone)
+      saved = ENV.fetch("TZ", nil)
+      ENV["TZ"] = zone
+      begin
+        yield
+      ensure
+        ENV["TZ"] = saved
+      end
+    end
   end
 end

@@ -37,6 +37,48 @@ module OKF
     value.respond_to?(:iso8601) ? value.iso8601 : value.to_s
   end
 
+  # A zone designator at the end of an ISO 8601 datetime — after the `T`, so a
+  # plain date's `-12` day is never read as an offset.
+  ZONED = /T.*(?:Z|[+-]\d\d(?::?\d\d)?)\s*\z/i.freeze
+
+  # A frontmatter date as an instant, or nil when it is not one. YAML hands over
+  # a Date or a Time for an unquoted value and a String for a quoted one; all
+  # three read, and anything unreadable is nil rather than an error, because a
+  # malformed date is the validator's to report (§11).
+  #
+  # A value with no zone needs one, and the two callers need different ones.
+  # The linter's stale cutoff is built in local time, so by default a plain date
+  # is local midnight — moving one side of that comparison alone would shift
+  # every date-only cutoff by the zone's offset. `utc: true` reads it as UTC
+  # instead, which an *ordering* needs: local midnight ranks a plain date before
+  # or after a datetime of the same day depending on where the process runs, so
+  # the same bundle would sort two ways on two machines.
+  def self.parse_time(value, utc: false)
+    case value
+    when Time then value
+    when DateTime then value.to_time
+    when Date then utc ? Time.utc(value.year, value.month, value.day) : value.to_time
+    when nil then nil
+    else parse_time_string(value.to_s, utc)
+    end
+  end
+
+  def self.parse_time_string(string, utc)
+    if utc && !string.match?(ZONED)
+      return Time.iso8601("#{string.strip}Z") if string.include?("T") || string.include?("t")
+
+      return parse_time(Date.iso8601(string), utc: true)
+    end
+    Time.iso8601(string)
+  rescue ArgumentError
+    begin
+      parse_time(Date.iso8601(string), utc: utc)
+    rescue ArgumentError
+      nil
+    end
+  end
+  private_class_method :parse_time_string
+
   # The directory a concept lives in, derived from its §2 id: the id *is* the
   # path minus `.md`, so putting the suffix back and taking the dirname is the
   # definition rather than a parse of it. One home for it because three views

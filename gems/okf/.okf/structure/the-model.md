@@ -33,7 +33,8 @@ worth knowing before adding a field:
   default applied once so no caller has to remember it.
 * `generated`, `generated_at`, `generated_by`, `declared_generated?` — a
   *declared* provenance, never a derived one.
-* `verified`, `fold_tier`, `shows_trust?` — the trust tiers, and the predicate
+* `verified`, `verified_at`, `fold_tier`, `shows_trust?` — the trust tiers, the
+  one date the verification list answers with, and the predicate
   that decides whether a bundle even has a trust dimension to show. That last one
   is a single predicate on purpose: a UI that gates a chip one way and a facet
   another promises rows it will not return.

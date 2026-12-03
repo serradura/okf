@@ -51,7 +51,10 @@ gem consumes:
   per-key, with no actor ever invented), `#sources` (the native list, or the
   legacy `# Citations` (`@okf-eco format/citations`) body list whenever the native
   value yields zero mappings), `#verified` (a bare mapping reads as a
-  one-element list; degenerate shapes fold to unverified), `#trust_tier` /
+  one-element list; degenerate shapes fold to unverified), `#verified_at` (the
+  latest `at` among them, ranked as UTC instants and returned as written — the
+  last non-blank one when none parses, so a malformed date stays visible),
+  `#trust_tier` /
   `#trust` (derived per §5.3, never stored), `#status`/`#declared_status`
   (absent reads stable; both keep the producer's spelling, because every
   surface that *displays* a status prints what was written — the fold belongs

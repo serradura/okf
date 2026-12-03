@@ -295,7 +295,7 @@ module OKF
         return if @stale_before.nil?
 
         @concepts.each do |concept|
-          at = parse_time(concept.generated_at)
+          at = OKF.parse_time(concept.generated_at)
           next if at.nil? || at >= @stale_before
 
           add(:stale, "#{concept.id}.md",
@@ -821,23 +821,6 @@ module OKF
 
       def content_of(path)
         @bundle.reserved_content(path)
-      end
-
-      def parse_time(value)
-        return value.to_time if value.is_a?(Date)
-        return value if value.is_a?(Time)
-        return nil if value.nil?
-
-        string = value.to_s
-        begin
-          Time.iso8601(string)
-        rescue ArgumentError
-          begin
-            Date.iso8601(string).to_time
-          rescue ArgumentError
-            nil
-          end
-        end
       end
     end
   end

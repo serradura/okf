@@ -37,10 +37,23 @@ module ByDir
       assert_equal 3, data.fetch("concepts").size
       keys = data.fetch("concepts").first.keys.sort
       assert_equal %w[backlog_ref description dir generated generated_at generated_by id links_in links_out
-                      sources stale_after status tags title top_dir trust type],
+                      sources stale_after status tags title top_dir trust type verified_at],
         keys
       assert_equal "datasets/sales", data.fetch("concepts").first.fetch("id")
       assert_equal %w[sales orders], data.fetch("concepts").last.fetch("tags")
+    end
+
+    # `verified` is a list, so the row needs one date to speak for it: the latest,
+    # which is what a reader means by "when was this last checked". Orders carries
+    # two checks a day apart, customers one, legacy-orders none. That the date and
+    # not the list position decides is pinned in the Concept unit test.
+    test "--json carries verified_at — the latest verification, null when there is none" do
+      concepts = json(okf("catalog", fixture("v0_2"), "--json")).fetch("concepts")
+      verified_at = ->(id) { concepts.find { |row| row["id"] == id }.fetch("verified_at") }
+
+      assert_equal "2026-06-27T11:00:00Z", verified_at.call("tables/orders")
+      assert_equal "2026-06-26T02:00:00Z", verified_at.call("tables/customers")
+      assert_nil verified_at.call("tables/legacy-orders")
     end
 
     # A title-less concept must wear the SAME fallback label everywhere. The graph

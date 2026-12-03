@@ -39,7 +39,7 @@ module OKF
       # would let `--fields slug` pass on a search whose rows have none, and hand
       # back an empty object per match under a count that says otherwise.
       "matches_by_ref" => %w[slug id title type dir top_dir tags matched score snippet],
-      "concepts" => %w[id title type description tags generated_at generated_by generated trust status
+      "concepts" => %w[id title type description tags generated_at generated_by generated verified_at trust status
                        stale_after sources backlog_ref dir top_dir links_out links_in],
       "files" => %w[path id dir type title description],
       "references" => %w[path dir kind referenced_by],

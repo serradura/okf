@@ -28,7 +28,7 @@ these views group by, for the price of a few rows.
 |------|-------|------------|
 | `index` | each directory's index body, type/tag rollup, child dirs, and concept listing | directory (root first) |
 | `dirs` | every directory with the concepts living directly in it | directory (root first) |
-| `catalog` | concepts with type, tags, link counts, status | top-level dir |
+| `catalog` | concepts with type, tags, link counts, status, and when each was generated and last verified | top-level dir |
 | `files` | files with titles | folder |
 | `references` | every on-disk `references/` directory, at any depth (§6.3), with each file's citers and the dangling §6.2 pointers | folder |
 | `types` | types (`@okf-eco format/frontmatter`) with their concepts | count |

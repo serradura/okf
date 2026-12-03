@@ -1,5 +1,18 @@
 # Update Log
 
+## 2026-12-03
+
+* **Feature**: the [catalog](capabilities/read-views.md) row carries
+  `verified_at` — the [concept](model/concept.md)'s latest `verified[].at`, the
+  one date a verification list answers "when was this last checked" with. The
+  latest, not the first or last entry, ranked as UTC instants.
+* **Change**: the linter's private date reader became `OKF.parse_time`
+  ([format layer](structure/format-layer.md)), so the stale cutoff and the
+  catalog read a frontmatter date one way. The linter's reading is unchanged —
+  a plain date is local midnight, as its cutoff is — and `utc: true` reads it as
+  UTC midnight instead, because local midnight ranks a plain date before or
+  after a datetime of the same day depending on where the process runs.
+
 ## 2026-12-02
 
 * **Fix**: the [references inventory](capabilities/read-views.md) has one

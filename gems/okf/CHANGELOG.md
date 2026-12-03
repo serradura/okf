@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **The catalog row carries `verified_at`** — the concept's latest
+  `verified[].at`, the date a verification list answers "when was this last
+  checked" with, or `null` when nothing carries a date. The latest by date, not
+  the list's first or last entry. It reaches `okf catalog --json` (and
+  `--fields verified_at`), the server's `/catalog`, and the catalog baked by
+  `okf render`, which the page ignores.
+- **`OKF.parse_time`**, the linter's date reader made public, so the stale
+  cutoff and anything ordering by date read a frontmatter date the same way.
+  `utc: true` reads a value with no zone as UTC, so an ordering is the same on
+  every machine; the default keeps the linter's local reading.
+
 ## [2.2.1] - 2026-12-02
 
 ### Fixed

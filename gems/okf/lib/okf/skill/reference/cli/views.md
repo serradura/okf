@@ -17,12 +17,14 @@ in/out link degree). Add `--json` to any for a machine substrate.
   provenance, in/out link degree, description), grouped by top-level dir (`dir`
   on every row carries the full path, `top_dir` the first segment). The "what's
   here, in detail" view. JSON: `{ bundle, count, concepts: [{ id, title, type,
-  description, tags, generated_at, generated_by, generated, trust, status,
-  stale_after, sources, backlog_ref, dir, top_dir, links_out, links_in }] }`.
-  Four of those deserve a sentence: `generated` is the raw boolean ("does the
+  description, tags, generated_at, generated_by, generated, verified_at, trust,
+  status, stale_after, sources, backlog_ref, dir, top_dir, links_out, links_in }] }`.
+  Five of those deserve a sentence: `generated` is the raw boolean ("does the
   document *declare* a generated mapping"), which is what tells hand-written
   apart from v0.1-with-timestamp — `generated_at` alone conflates them, because
-  §13.1 lifts a legacy `timestamp` into it. `trust` is the derived §5.3 tier as
+  §13.1 lifts a legacy `timestamp` into it. `verified_at` is the *latest*
+  `verified[].at` — when the concept was last checked, whichever position that
+  entry holds in the list — and `null` when nothing carries a date. `trust` is the derived §5.3 tier as
   a hyphenated literal (`unverified` | `machine-confirmed` | `human-reviewed`) —
   compare against exactly those. `status` is the *declared* value, `null` when
   absent (the row never fabricates frontmatter; the `--status` filter is what

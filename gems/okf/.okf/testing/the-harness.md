@@ -18,6 +18,11 @@ Every test in this gem subclasses `OKF::TestCase`, defined in
   names the behaviour in prose rather than in snake case;
 * block `setup` / `teardown`, which compose rather than requiring `super`.
 
+It also carries `with_time_zone(zone)`, which runs a block under another
+process time zone. A plain date becomes a different instant in each zone, so a
+test that orders a date against a datetime pins the zone — or it passes on the
+machine that wrote it and fails on the next.
+
 Nothing else is the base class. A test that reaches for `Minitest::Test`
 directly loses both and reads unlike its neighbours, which is the whole reason
 the sugar exists — the three siblings each ported the same class for the same

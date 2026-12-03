@@ -144,6 +144,7 @@ module OKF
           generated_at: iso8601(concept.generated_at),
           generated_by: concept.generated_by&.to_s,
           generated: concept.declared_generated?,
+          verified_at: iso8601(concept.verified_at),
           trust: concept.trust,
           status: concept.declared_status&.to_s,
           stale_after: iso8601(concept.stale_after),

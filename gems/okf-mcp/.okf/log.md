@@ -1,5 +1,12 @@
 # Update Log
 
+## 2026-12-03
+
+* `catalog` rows carry `verified_at`, the latest verification date, which the
+  kernel's catalog row gained (`@okf capabilities/read-views`). `CATALOG_FIELDS`
+  names it, so `fields` accepts it and the description a host reads lists it;
+  the pin that holds the list to the real row keys is what demanded the change.
+
 ## 2026-12-01
 
 * The `references` tool reaches a `references/` directory at any depth. The

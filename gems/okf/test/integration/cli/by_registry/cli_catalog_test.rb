@@ -54,7 +54,7 @@ module ByRegistry
         assert_equal 3, data.fetch("count")
         keys = data.fetch("concepts").first.keys.sort
         assert_equal %w[backlog_ref description dir generated generated_at generated_by id links_in links_out
-                        sources stale_after status tags title top_dir trust type],
+                        sources stale_after status tags title top_dir trust type verified_at],
           keys
         assert_equal "datasets/sales", data.fetch("concepts").first.fetch("id")
       end

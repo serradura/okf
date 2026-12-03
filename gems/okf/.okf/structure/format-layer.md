@@ -13,7 +13,7 @@ resource: lib/okf/path.rb
 
 | file | what it owns |
 |---|---|
-| `lib/okf.rb` | `OKF::Error`, `OKF.blank?`, `OKF.iso8601`, `OKF.dir_of`, `SPEC_VERSION` |
+| `lib/okf.rb` | `OKF::Error`, `OKF.blank?`, `OKF.iso8601`, `OKF.parse_time` (a frontmatter date as an instant — local midnight for a plain date by default, UTC with `utc: true` so an ordering is the same on every machine), `OKF.dir_of`, `SPEC_VERSION` |
 | `lib/okf/version.rb` | `OKF::VERSION` |
 | `lib/okf/path.rb` | `Path.normalize_relative!`, `join_under!`, `under?` — and `Path::Error` |
 | `lib/okf/safe_read.rb` | `SafeRead.contained_path!`, `read!` — containment for a caller that already holds a root |

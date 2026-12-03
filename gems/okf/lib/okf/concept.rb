@@ -223,6 +223,18 @@ module OKF
       @verified ||= compute_verified
     end
 
+    # The latest `verified[].at` — "when was this last checked", the one date a
+    # catalog row and a date ordering let speak for the whole list. Ranked as UTC
+    # instants, so a plain date and a datetime of the same day compare the same
+    # on every machine. Returned as written, like #generated_at. When no entry's
+    # `at` parses, the last non-blank one is still returned: the validator warns
+    # about it, and a row that dropped it would hide the very value to fix.
+    def verified_at
+      return @verified_at if defined?(@verified_at)
+
+      @verified_at = compute_verified_at
+    end
+
     # §5.3 — derived, never stored. A stored tier would be subjective,
     # unportable between consumers, and stale the moment a verification lands,
     # so the spec has consumers infer it and OKF record only the events.
@@ -425,6 +437,14 @@ module OKF
       raw = frontmatter["verified"]
       entries = raw.is_a?(Hash) ? [ raw ] : Array(raw)
       entries.grep(Hash).map { |entry| Markdown::Frontmatter.stringify_keys(entry) }
+    end
+
+    def compute_verified_at
+      dates = verified.map { |event| event["at"] }.reject { |at| OKF.blank?(at) }
+      ranked = dates.map { |at| [ OKF.parse_time(at, utc: true), at ] }.select(&:first)
+      return ranked.max_by(&:first).last unless ranked.empty?
+
+      dates.last
     end
 
     def compute_sources
