@@ -99,6 +99,9 @@ Gem::Specification.new do |spec|
   #         clockless lint did not run, and the two distributions okf's own lint
   #         headlines. Health reports the first rather than giving a verdict over
   #         it, and shows the second.
+  #   2.3   Bundle::RowSort and the catalog row's verified_at — browse's `o`
+  #         orders through the first and shows the second, and OKF.parse_time
+  #         reads each row's day the way the order does.
   #
   # RELEASE OBLIGATION: the floor tracks the kernel this gem develops against and
   # may never lag it — a lagging floor admits an okf whose renamed surfaces this
@@ -124,7 +127,7 @@ Gem::Specification.new do |spec|
   # OKF::TUI.search_capable? and .spec_capable? still check at boot, because a
   # requirement binds resolution and cannot stop a second okf sitting ahead of
   # the intended one on the load path.
-  spec.add_dependency "okf", ">= 2.2.1", "< 3"
+  spec.add_dependency "okf", ">= 2.3.0", "< 3"
 
   # The TTY toolkit, one gem per job and no more. All of these declare >= 2.0,
   # so none of them is what would raise the floor.

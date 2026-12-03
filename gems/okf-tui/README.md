@@ -186,7 +186,7 @@ directory exits `2`, the usage-error code.
 ## Requirements
 
 Ruby >= 2.4 — the same floor as okf, which takes it from rack: the tool should
-run on whatever Ruby the OS already ships. `okf >= 2.0` is the other requirement,
+run on whatever Ruby the OS already ships. `okf >= 2.3` is the other requirement,
 and installing this gem pulls it in: every screen here answers with something the
 kernel's OKF v0.2 work published, and against an older one each would fail
 silently rather than loudly.

@@ -8,9 +8,9 @@ All notable changes to okf-pro are documented here. The format follows
 
 ### Changed
 
-- **The `okf` floor moves to 2.2.1**, the kernel this gem now develops against.
+- **The `okf` floor moves to 2.3.0**, the kernel this gem now develops against.
   `test/unit/gemspec_test.rb` makes the floor follow every okf bump. Nothing in
-  this gem changed for it, and the published 1.2.0 keeps working on okf 2.2.0.
+  this gem changed for it, and the published 1.2.0 keeps working on okf 2.2.
 
 ## [1.2.0] - 2026-08-30
 

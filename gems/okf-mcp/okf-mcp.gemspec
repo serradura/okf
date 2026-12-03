@@ -70,6 +70,9 @@ Gem::Specification.new do |spec|
   # every refresh against it raises NoMethodError straight past the
   # SystemCallError rescue — the shell reading a surface its floor never
   # published, which is what this line exists to make impossible.
+  # 2.3.0 is where `Bundle::RowSort` ships, and the catalog tool's schema reads
+  # its lists when the server is built — so 2.2.1 fails at boot, before any
+  # tool is called. The catalog row's `verified_at` arrives in the same release.
   #
   # RELEASE OBLIGATION: the floor tracks the kernel this gem develops against and
   # may never lag it. It cannot lead either — the monorepo resolves the
@@ -82,5 +85,5 @@ Gem::Specification.new do |spec|
   #     this line still admits okf 1.13.0. That is the window open *today*.
   #   test/unit/gemspec_test.rb  fails the suite if okf bumps and this line
   #     does not follow. That is every day after.
-  spec.add_dependency "okf", ">= 2.2.1", "< 3"
+  spec.add_dependency "okf", ">= 2.3.0", "< 3"
 end

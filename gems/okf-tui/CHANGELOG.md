@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-03
 
 ### Added
 
@@ -21,9 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The `okf` floor moves to 2.2.1**, the kernel this gem now develops against.
-  `test/unit/gemspec_test.rb` makes the floor follow every okf bump. Nothing in
-  this gem changed for it, and the published 1.1.0 keeps working on okf 2.2.0.
+- **The `okf` floor moves to 2.3.0**, which ships `Bundle::RowSort` and the
+  catalog row's `verified_at` that browse's `o` and the detail pane read. The
+  published 1.1.0 keeps working on okf 2.2.
 - **okf-tui refuses to start on an okf without `Bundle::RowSort`**, through the
   capability check it already runs at boot, naming the missing surface.
 
