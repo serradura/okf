@@ -28,7 +28,7 @@ looked up by name (`read_concept` alone has none — it answers markdown).
 | `index` | the §8 index map, one directory at a time: authored `index.md` bodies, rollups, listings | `index_tool` |
 | `search` | find concepts: every term must match (AND) across title, id, tags, type and body | `search_tool` |
 | `read_concept` | one concept's full markdown, frontmatter and body, live from disk | `read_concept_tool` |
-| `catalog` | per-concept metadata for a whole bundle, projectable down to the fields asked for | `catalog_tool` |
+| `catalog` | per-concept metadata for a whole bundle, orderable by date (`sort`, `order`) and projectable down to the fields asked for | `catalog_tool` |
 | `tags` | the tag index: every tag with its count and concepts, ordered by count | `tags_tool` |
 | `types` | the type index: every type with its count and concepts, ordered by count | `types_tool` |
 | `stats` | bundle rollups in one answer: concepts, dirs, types, cross-links, distinct tags | `stats_tool` |

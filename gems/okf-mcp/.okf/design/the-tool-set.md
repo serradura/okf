@@ -43,7 +43,10 @@ were extracted from the CLI verbs so the counting rules have one home, and
 both shells consume them. `files` is deliberately not a tool — `index`'s
 per-directory listing and `catalog`'s projection already carry its whole
 answer, and it would have been the first tool whose answer two others hold
-whole; tool-list weight is a cost a host pays on every conversation.
+whole; tool-list weight is a cost a host pays on every conversation. That
+held when the CLI's `files` grew `--flat`, `--paths` and `--sort`: they are
+output shapes for a terminal and a pipe, and the order is `catalog`'s `sort`
+— the same `Bundle::RowSort` — so a host still has nothing `files` would add.
 
 The `references` tool is the §6.3 inventory the kernel's verb answers —
 notably the one lens that sees a bundle's *non-markdown* files (a `.py`
@@ -177,6 +180,15 @@ Every list output carries a visible `total` — `search` caps at 20 rows,
 `catalog` pages at 200, rollups cap at 25 with `other_*` remainders, `index`
 descends one level unless asked, and `graph` serves three views that never
 carry bodies (the dump anti-pattern stays unreachable).
+
+`catalog`'s `sort` is what makes its page cap a bound on a *question*. In id
+order, "what changed last?" could only be answered by paging the whole
+bundle and sorting on the host's side — the dump again, on a smaller budget.
+Ordered by date before the slice, it is one call with a small `limit`. The
+order is the kernel's (`@okf structure/the-model`, `Bundle::RowSort`): undated
+rows last both ways, ties by id. An engine whose rows lack the date column is
+refused that sort, because ranking every row as undated would hand back id
+order labelled as the date order asked for.
 
 **A `total` bounds nothing unless it counts the thing that grows.** `log`
 carried one from the start and was the one unbounded read on the surface: it

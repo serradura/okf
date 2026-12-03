@@ -3,7 +3,9 @@
 1. **Orient first.** `list_bundles` names every bundle this server holds and
    the slug each answers to. `dirs` gives a bundle's shape; `index` with `dir`
    opens the branch you want — its authored index body, rollups and concept
-   listing — and `log` gives recent history. Then follow links only into the
+   listing — and `log` gives recent history. For what changed or was checked
+   lately by the concepts' own dates, ask `catalog` with `sort`, a small
+   `limit` and only the `fields` you will read. Then follow links only into the
    concepts the task needs, one `read_concept` at a time. For a *pointed
    question* rather than broad context, switch to the okf-search prompt's
    discipline: map → `search` → only the winning bodies. For a large bundle,

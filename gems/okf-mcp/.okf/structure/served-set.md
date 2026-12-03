@@ -56,3 +56,9 @@ and `suitable?`, it is used; otherwise the memory backend, which is always
 present. Nothing above this layer knows which one answered:
 [the server definition](server-definition.md) asks the backend, never the
 engine.
+
+`suitable?` checks methods, not row shape, and the shape is where an engine
+can fall behind: a catalog row is the kernel's, so it carries `generated_at`
+and `verified_at`, and the catalog tool's `sort` reads them. An engine whose
+rows lack the one asked for is refused that sort with a tool error, rather
+than answered in id order dressed as a date order.

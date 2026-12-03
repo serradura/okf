@@ -561,7 +561,8 @@ module OKF
                          "it), tag, status (effective: absent reads stable) and trust tier. Use it for " \
                          "inventories and rollups; use search when you " \
                          "have terms. Returns `limit` rows (default #{CATALOG_LIMIT}) from `offset`; `total` is the " \
-                         "full count before slicing. `fields` projects each row down to the named keys.",
+                         "full count before slicing. `sort` orders by date before the slice, so `limit` takes the " \
+                         "newest (or, with `order` asc, the oldest). `fields` projects each row down to the named keys.",
             input_schema: {
               properties: {
                 bundle: { type: "string", description: "A bundle slug from list_bundles." },
@@ -572,6 +573,11 @@ module OKF
                           description: "Only concepts at this effective lifecycle status " \
                                        "(absent reads stable — draft | stable | deprecated, or any declared value)." },
                 trust: { type: "string", description: "Only concepts at this trust tier (unverified | machine-confirmed | human-reviewed; either spelling)." },
+                sort: { type: "string", enum: OKF::Bundle::RowSort::BY,
+                        description: "Order by date: generated (generated_at) or verified (verified_at, the latest " \
+                                     "verification). Newest first unless `order` is asc; concepts with no date come " \
+                                     "last either way, and ties break by id. Omit for id order." },
+                order: { type: "string", enum: OKF::Bundle::RowSort::ORDERS, description: "With `sort`: asc or desc (default desc)." },
                 fields: { type: "array", items: { type: "string" }, description: "Emit only these row keys (#{CATALOG_FIELDS.join(", ")})." },
                 except: { type: "array", items: { type: "string" }, description: "Emit every row key but these (mutually exclusive with fields)." },
                 limit: { type: "integer", minimum: 1, description: "Maximum concepts to return (default #{CATALOG_LIMIT})." },
@@ -579,7 +585,8 @@ module OKF
               },
               required: [ "bundle" ]
             }
-          ) do |bundle:, type: nil, dir: nil, tag: nil, status: nil, trust: nil, fields: nil, except: nil, limit: CATALOG_LIMIT, offset: 0|
+          ) do |bundle:, type: nil, dir: nil, tag: nil, status: nil, trust: nil, sort: nil, order: nil, fields: nil, except: nil,
+                limit: CATALOG_LIMIT, offset: 0|
             root = context.root!(bundle)
             keep, drop = check_projection(fields, except)
             # One folder, held: the `dir` check and the unparseable count both
@@ -587,6 +594,7 @@ module OKF
             folder = context.memory.folder(root)
             check_dir!(context, [ [ slug_of(context, bundle), root ] ], dir)
             rows = context.engine.catalog(root, { type: type, dir: dir, tag: tag, status: status, trust: trust })
+            rows = sorted_rows(context, rows, sort, order)
             sliced = rows[offset, limit] || []
             sliced = project_rows(sliced, keep, drop)
             respond_json(with_unparseable(folder,
@@ -831,6 +839,21 @@ module OKF
           return unless engine.to_s == "scan" && fuzzy
 
           raise Error, "engine \"scan\" cannot answer fuzzy — edit distance needs the index: drop `engine` (fuzzy implies the index) or drop `fuzzy`"
+        end
+
+        # The order is the kernel's (Bundle::RowSort), applied before the slice
+        # and the projection — so `limit` takes the newest, and `fields` may drop
+        # the date it sorted by. An engine is held only to "the kernel's catalog
+        # shape", and one whose rows predate a date column would rank every row
+        # as undated: id order, handed back as the date order that was asked for.
+        # A missing column is refused rather than sorted around.
+        def sorted_rows(context, rows, sort, order)
+          key = sort && OKF::Bundle::RowSort.field(sort)
+          if key && !rows.empty? && !rows.first.key?(key)
+            raise Error, "the #{context.engine.capabilities[:name]} backend's rows carry no #{key}, so it cannot sort by #{sort}"
+          end
+
+          OKF::Bundle::RowSort.sort(rows, by: sort, order: order)
         end
 
         # Memory answers through the kernel facade (one corpus, comparable

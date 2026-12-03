@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`catalog` takes `sort` and `order`.** `sort: "generated"` or `"verified"`
+  orders the concepts by date, newest first unless `order: "asc"`, before
+  `offset`/`limit` cut them — so the most recent N is one call. Concepts with no
+  date come last either way, and ties break by id. It is the kernel's ordering
+  (okf 2.3.0), the same `okf catalog --sort` uses. An `order` without a `sort`
+  is a tool error, and so is sorting by a date an installed engine's rows do
+  not carry. The consume and search prompts point at it.
 - `catalog` rows carry `verified_at`, the concept's latest verification date
   (the kernel's, okf 2.3.0), and `fields` accepts it.
 

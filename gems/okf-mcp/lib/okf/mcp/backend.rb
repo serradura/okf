@@ -9,7 +9,9 @@ module OKF
     # list_bundles.backend. Feature detection, not version pinning: the engine
     # only has to answer the duck type below, so the gems release
     # independently. Backends speak symbol-keyed rows in the kernel's catalog
-    # and search shapes; `score` and `snippet` are optional extras.
+    # and search shapes; `score` and `snippet` are optional extras. A catalog
+    # row without `generated_at` or `verified_at` cannot be sorted by it, and
+    # the catalog tool refuses that sort (Server#sorted_rows).
     module Backend
       ENGINE_METHODS = %i[refresh search catalog capabilities].freeze
 

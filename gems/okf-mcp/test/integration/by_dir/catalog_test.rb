@@ -199,5 +199,82 @@ module ByDir
       assert typo.error?
       assert_match(/unknown field/, typo.text)
     end
+
+    # ── sort / order ─────────────────────────────────────────────────────────
+    #
+    # In this fixture the generated dates fall in id order, newest last, so a
+    # desc test would pass with no sorting at all. These ask for asc, or for
+    # verified — which only services/search carries.
+
+    def ids(data)
+      data["concepts"].map { |row| row["id"] }
+    end
+
+    test "sort orders by date before the slice, so limit takes the oldest or the newest" do
+      server = mcp_server(fixture("knowledge"))
+
+      data = call_tool!(server, "catalog", bundle: "knowledge", sort: "generated", order: "asc")
+      assert_equal %w[services/search services/billing runbooks/billing-restart decisions/ledger], ids(data)
+
+      page = call_tool!(server, "catalog", bundle: "knowledge", sort: "generated", order: "asc", limit: 2, offset: 1)
+      assert_equal %w[services/billing runbooks/billing-restart], ids(page)
+      assert_equal 4, page["total"]
+    end
+
+    test "sort verified puts the verified first and the never-verified after, by id, either way" do
+      server = mcp_server(fixture("knowledge"))
+      expected = %w[services/search decisions/ledger runbooks/billing-restart services/billing]
+
+      assert_equal expected, ids(call_tool!(server, "catalog", bundle: "knowledge", sort: "verified"))
+      assert_equal expected, ids(call_tool!(server, "catalog", bundle: "knowledge", sort: "verified", order: "asc"))
+    end
+
+    test "sort runs before fields, so a projection can drop the date it sorted by" do
+      server = mcp_server(fixture("knowledge"))
+      data = call_tool!(server, "catalog", bundle: "knowledge", sort: "generated", order: "asc", fields: %w[id])
+
+      assert_equal %w[services/search services/billing runbooks/billing-restart decisions/ledger], ids(data)
+      data["concepts"].each { |row| assert_equal %w[id], row.keys }
+    end
+
+    test "order with no sort is a tool error in the kernel's words" do
+      result = call_tool(mcp_server(fixture("knowledge")), "catalog", bundle: "knowledge", order: "asc")
+
+      assert result.error?
+      assert_match(/order needs sort \(one of: generated, verified\)/, result.text)
+    end
+
+    # The schema's enum is checked by the SDK before the tool runs, as for every
+    # enum here — so "" is a value outside the list, not a way to say "none".
+    test "a sort or order outside the list is refused before the tool runs, an empty one too" do
+      server = mcp_server(fixture("knowledge"))
+
+      [ { sort: "updated" }, { sort: "" }, { sort: "generated", order: "newest" } ].each do |arguments|
+        result = call_tool(server, "catalog", { bundle: "knowledge" }.merge(arguments))
+        assert result.error?, arguments.inspect
+        assert_match(/not one of/, result.text, arguments.inspect)
+      end
+    end
+
+    # A stand-in for a foreign engine whose rows predate the kernel's
+    # verified_at — the lab's SQL backend builds rows from columns that lack it.
+    class RowsWithoutVerifiedAt < OKF::MCP::MemoryBackend
+      def catalog(root, filters = {})
+        super.map { |row| row.reject { |key, _| key == :verified_at } }
+      end
+    end
+
+    # Sorting rows that lack the column would rank every one as undated — id
+    # order, handed back as the date order that was asked for.
+    test "an engine whose rows lack the date is refused that sort rather than answered in id order" do
+      server = mcp_server(fixture("knowledge"), engine: RowsWithoutVerifiedAt.new)
+
+      refused = call_tool(server, "catalog", bundle: "knowledge", sort: "verified")
+      assert refused.error?
+      assert_match(/carry no verified_at, so it cannot sort by verified/, refused.text)
+
+      assert_equal %w[services/search services/billing runbooks/billing-restart decisions/ledger],
+        ids(call_tool!(server, "catalog", bundle: "knowledge", sort: "generated", order: "asc"))
+    end
   end
 end

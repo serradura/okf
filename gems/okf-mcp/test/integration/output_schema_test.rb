@@ -24,6 +24,7 @@ class OutputSchemaTest < MCPIntegrationCase
     [ "search", { terms: %w[a], bundle: "scrappy" } ],
     [ "catalog", { bundle: "knowledge" } ],
     [ "catalog", { bundle: "knowledge", limit: 1, offset: 1, fields: %w[id] } ],
+    [ "catalog", { bundle: "knowledge", sort: "verified", order: "asc", limit: 2 } ],
     [ "catalog", { bundle: "scrappy" } ],
     [ "log", { bundle: "knowledge" } ],
     [ "log", { bundle: "knowledge", limit: 1 } ],

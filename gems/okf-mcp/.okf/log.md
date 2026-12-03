@@ -2,6 +2,14 @@
 
 ## 2026-12-03
 
+* `catalog` takes `sort` (generated | verified) and `order` (asc | desc), the
+  kernel's `Bundle::RowSort` applied before the slice and the projection, so
+  "the most recent N" is one call ([the tool set](design/the-tool-set.md)). The
+  enums are the SDK's to check, so `""` is refused like any value outside them;
+  an `order` with no `sort` is refused in the kernel's words; an engine whose
+  rows lack the date is refused that sort ([the served set](structure/served-set.md)).
+  The consume and search prompts point at it. The release floor guard moves to
+  refuse okf 2.2.1, which has no `RowSort` for the schema to read at boot.
 * `catalog` rows carry `verified_at`, the latest verification date, which the
   kernel's catalog row gained (`@okf capabilities/read-views`). `CATALOG_FIELDS`
   names it, so `fields` accepts it and the description a host reads lists it;

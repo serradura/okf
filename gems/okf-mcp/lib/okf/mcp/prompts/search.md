@@ -60,7 +60,8 @@ Anti-patterns, each a real token bill:
 
 - **The dump.** Paging `catalog` to read a bundle whole, or `index` with
   bodies over the entire tree, costs more than every step above combined.
-  Planning a multi-hop traversal needs at most `graph` with view `"minimal"`.
+  Planning a multi-hop traversal needs at most `graph` with view `"minimal"`,
+  and "the most recent N" is one `catalog` call with `sort` and `limit`.
 - **Mechanical synonym retries.** The finder is exact by default; *you* are
   the fuzzy layer. When terms miss, learn the bundle's vocabulary — the type
   and tag rollups in `list_bundles`, or `graph`'s type and tag indexes — and
