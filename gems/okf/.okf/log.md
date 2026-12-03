@@ -21,6 +21,9 @@
 
 ## 2026-12-03
 
+* **Change**: the §9 log payload is a module of its own, imported by the core
+  rather than joined into it ([the server](structure/the-server.md)). It only
+  declares, so running before the core instead of inside it changes nothing.
 * **Change**: the touch card no longer reassigns six of the page's functions.
   It registers as the inspector's stand-in (`setStandIn`), and `select`,
   `centerOn`, `showDir`, `showLog`, `openPanel` and `setSide` each hand their

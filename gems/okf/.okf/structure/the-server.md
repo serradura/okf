@@ -43,7 +43,8 @@ The script is ES modules around one **core**:
 * **Modules** import what they use and export what others read. They are
   `payload.js` (the boot values and the indexes derived from them), the pure
   helpers under `lib/` (`html`, `dirs`, `status`), Cytoscape's style, Mermaid,
-  the §8 map payload, and after the core, deep links, first visit and the hello.
+  the §8 map payload, the §9 log payload, and after the core, deep links, first
+  visit and the hello.
   `lib/` holds no DOM and no page state at its top level, so `web/test`
   imports it under node (`rake web:test`).
 * **The core** is the parts that still share one scope, joined into one module
@@ -61,7 +62,8 @@ the core. Those writes became hooks, each kept by the part that owns the name:
   reads (`window.__camCenters`), and the card's band-pan counts through it too;
 * a log is the one payload that grows while the page is open, so every door
   that shows one reads it fresh through `freshLogs()`, and `log-payload.js` is
-  the only part that writes `LOGS`;
+  the only module that writes `LOGS`. It is a module now and runs before the
+  core: it only declares, so running earlier changes nothing;
 * the mobile files list reopens through `unfoldRoot()`, and `files.js` is the
   only part that writes `foldedByRoot`.
 

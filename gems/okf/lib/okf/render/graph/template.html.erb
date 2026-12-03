@@ -1,4 +1,4 @@
-<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:655a4c6f150517b169393dc8484070034bef2469fc3e6757fdd7fba55cb3d62a script:30ecc731afaed16441cc53b2b1cabb5360f7e3e1a30ed83ac544f06fd3154e4e %><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:00274a4351881b4537df185e2676fa25e11c27b73a830b88994c4de2a60166a1 script:03748209fd5bdc8bed6f2251a93ce54f5db26afaf19e6e542591d546324c7005 %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -1444,6 +1444,14 @@ function getIndex(){return INDEX||(INDEX=EMBED?Promise.resolve(EMBED.index):fetc
 function listingHtml(items){if(!items||!items.length)return '<p class="empty" style="margin:10px 0 0">No concepts directly here.</p>';
  return '<ul class="ix-listing">'+items.map(it=>`<li><a data-go="${esc(it.id)}">${esc(it.title||it.id)}</a>${it.description?` <span class="d">— ${esc(it.description)}</span>`:''}</li>`).join('')+'</ul>';}
 
+/* ── log payload (the §9 history) — read by the Files view's log entries ── */
+let LOGS=null;
+function getLogs(){return LOGS||(LOGS=EMBED?Promise.resolve(EMBED.logs):fetch(LOG_ENDPOINT).then(r=>r.json()).then(d=>d.logs));}
+/* A log is the one payload that grows while the page is open, so every door
+   that shows one reads it fresh. They come here rather than clearing LOGS
+   themselves: this module is the only one that writes it. */
+function freshLogs(){LOGS=null;return getLogs();}
+
 /* ═══ the core ═════════════════════════════════════════════════════════════
    The parts web/vite.config.js lists after this one still share one scope:
    they read each other's top-level names, most of them in one cycle. So they
@@ -2785,13 +2793,6 @@ const fsOn=()=>document.fullscreenElement===appEl;
 btnFull.onclick=()=>{if(fsOn())document.exitFullscreen();else if(appEl.requestFullscreen)appEl.requestFullscreen();};
 document.addEventListener('fullscreenchange',()=>btnFull.setAttribute('aria-pressed',String(fsOn())));
 
-/* ── log payload (the §9 history) — read by the Files view's log entries ── */
-let LOGS=null;
-function getLogs(){return LOGS||(LOGS=EMBED?Promise.resolve(EMBED.logs):fetch(LOG_ENDPOINT).then(r=>r.json()).then(d=>d.logs));}
-/* A log is the one payload that grows while the page is open, so every door
-   that shows one reads it fresh. They come here rather than clearing LOGS
-   themselves: this part is the only one that writes it. */
-function freshLogs(){LOGS=null;return getLogs();}
 /* ── command palette: jump to a view always, to a sibling bundle when a hub is
    serving one, and to any concept in any hosted bundle when that hub answers
    /search. It began as the bundle switcher, gated on HUB_PATH — which meant ⌘K

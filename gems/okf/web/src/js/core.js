@@ -10,7 +10,7 @@
    ═════════════════════════════════════════════════════════════════════════ */
 import {
   NODES, EDGES, TYPES, TAGS, EDGE_CUT, BUNDLE, LAYOUT, OPEN_IN_MAP, EMBED,
-  NODE_ENDPOINT, META_ENDPOINT, CATALOG_ENDPOINT, LOG_ENDPOINT,
+  NODE_ENDPOINT, META_ENDPOINT, CATALOG_ENDPOINT,
   SIBLINGS, SELF_SLUG, HUB_PATH, SEARCH_ENDPOINT, MANAGE_ROOT, MANAGE_TOKEN,
   FT_FIELDS, descOf, root, byId, outL, inL, typeOf, tagsOf, types, color, szOf,
   cvar, isDark, reduce, bundleWhere,
@@ -21,3 +21,4 @@ import { isExpired, foldStatus, statusSlug, statusChip, showsTrust, trustChip, g
 import { styleSheet, MIN_ZOOM } from "./cytoscape.js";
 import { loadMermaid, renderMarkdown, rethemeMermaid } from "./mermaid.js";
 import { getIndex, listingHtml } from "./map-payload.js";
+import { getLogs, freshLogs } from "./log-payload.js";
