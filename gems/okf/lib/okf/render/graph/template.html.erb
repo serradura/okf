@@ -1,4 +1,4 @@
-<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:2a9655bb83029faed9ab1b42e37b915d5a940a1b1d122d4637ff954d864f27c3 script:72217e6600f4edf189573ad7d9a0b57ea3e9198f0591fd40cff1fcc5ee584b0a %><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:1e2f1b1534513926ba75a1376821c248eeadf58388fcdcf0e13cb52d8cdd94ec script:20bacfa1a241e0b371acac6c29d243c5d65b6ac3bc1e258c1ce04b939e238156 %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -1448,9 +1448,9 @@ function listingHtml(items){if(!items||!items.length)return '<p class="empty" st
    The parts web/vite.config.js lists after this one still share one scope.
    They read each other's top-level names, and some reassign them —
    concept-preview wraps six functions declared in other parts and bumps
-   trust's camera counter, and mobile writes files' foldedByRoot — which an ES
-   module import cannot do. So they are joined into one module, and this is its
-   import list: one list, because a name may be imported only once per module.
+   trust's camera counter — which an ES module import cannot do. So they are
+   joined into one module, and this is its import list: one list, because a
+   name may be imported only once per module.
 
    Everything the core takes from the modules around it is named here, and the
    build refuses a name used without its import (web/plugins.js), so this list
@@ -2503,6 +2503,10 @@ function treeMin(on){const g=document.querySelector('.files-grid'),b=document.ge
  if(!g||!b)return;g.classList.toggle('tree-min',on);
  b.setAttribute('aria-expanded',on?'false':'true');
  b.setAttribute('aria-label',on?'Expand file list':'Collapse file list');}
+/* Reopening a list the root folded undoes that collapse too. The list's own
+   toggle lives with the mobile chrome and calls this, so foldedByRoot is
+   written only here. */
+function unfoldRoot(){if(!foldedByRoot)return;foldedByRoot=false;collapsedDirs.delete('.');refreshTree();}
 /* Every parent→child step on the way from a directory up to the root. The tree
    is built from these rather than from the directory names alone, so a folder
    holding nothing but folders still renders as their parent: `core` has to exist
@@ -3566,7 +3570,7 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
  const fgridEl=document.querySelector('.files-grid'),ftmin=document.getElementById('ftree-min');
  if(fgridEl&&ftmin){
   ftmin.addEventListener('click',()=>{const on=!fgridEl.classList.contains('tree-min');
-   if(!on&&foldedByRoot){foldedByRoot=false;collapsedDirs.delete('.');refreshTree();}
+   if(!on)unfoldRoot();
    treeMin(on);});
   document.getElementById('ftree-list').addEventListener('click',e=>{
    if(e.target.closest('.file')&&matchMedia('(max-width:768px)').matches)treeMin(true);});

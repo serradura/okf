@@ -21,6 +21,10 @@ function treeMin(on){const g=document.querySelector('.files-grid'),b=document.ge
  if(!g||!b)return;g.classList.toggle('tree-min',on);
  b.setAttribute('aria-expanded',on?'false':'true');
  b.setAttribute('aria-label',on?'Expand file list':'Collapse file list');}
+/* Reopening a list the root folded undoes that collapse too. The list's own
+   toggle lives with the mobile chrome and calls this, so foldedByRoot is
+   written only here. */
+function unfoldRoot(){if(!foldedByRoot)return;foldedByRoot=false;collapsedDirs.delete('.');refreshTree();}
 /* Every parent→child step on the way from a directory up to the root. The tree
    is built from these rather than from the directory names alone, so a folder
    holding nothing but folders still renders as their parent: `core` has to exist

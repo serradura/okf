@@ -49,15 +49,15 @@ The script is ES modules around one **core**:
 * **The core** is the parts that still share one scope, joined into one module
   in the order they run. They read each other's names, and some reassign them:
   `concept-preview.js` wraps six functions from other parts by reassigning
-  them and bumps the camera counter in `trust.js`, and `mobile.js` clears
-  `foldedByRoot` in `files.js`. An import is read-only, so these stay together
-  until those writes become explicit hooks. `core.js` is the core's one import
-  list, because a name may be imported once per module.
+  them and bumps the camera counter in `trust.js`. An import is read-only, so
+  these stay together until those writes become explicit hooks. `core.js` is
+  the core's one import list, because a name may be imported once per module.
 
   Writes that became hooks stay with their owner. A log is the one payload
   that grows while the page is open, so every door that shows one reads it
   fresh through `freshLogs()`, and `log-payload.js` is the only part that
-  writes `LOGS`.
+  writes `LOGS`. The mobile files list reopens through `unfoldRoot()`, and
+  `files.js` is the only part that writes `foldedByRoot`.
 
 Only parts whose move kept the page's execution order were taken out of the
 core. `payload.js` already ran first, the leaves only declare, and the tail

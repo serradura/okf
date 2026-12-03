@@ -33,7 +33,7 @@
  const fgridEl=document.querySelector('.files-grid'),ftmin=document.getElementById('ftree-min');
  if(fgridEl&&ftmin){
   ftmin.addEventListener('click',()=>{const on=!fgridEl.classList.contains('tree-min');
-   if(!on&&foldedByRoot){foldedByRoot=false;collapsedDirs.delete('.');refreshTree();}
+   if(!on)unfoldRoot();
    treeMin(on);});
   document.getElementById('ftree-list').addEventListener('click',e=>{
    if(e.target.closest('.file')&&matchMedia('(max-width:768px)').matches)treeMin(true);});

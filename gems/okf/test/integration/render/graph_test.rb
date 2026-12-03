@@ -673,8 +673,9 @@ class OKF::Render::GraphTest < OKF::TestCase
     # the list on a collapsed root would otherwise show a single row, with the
     # button just used unable to bring the tree back
     assert_includes html, "let foldedByRoot=false;", "the fold remembers why it happened"
-    assert_includes html, "if(!on&&foldedByRoot){foldedByRoot=false;collapsedDirs.delete('.');refreshTree();}",
+    assert_includes html, "function unfoldRoot(){if(!foldedByRoot)return;foldedByRoot=false;collapsedDirs.delete('.');refreshTree();}",
       "so reopening the list undoes the collapse that folded it"
+    assert_includes html, "if(!on)unfoldRoot();", "and the list's toggle is what reopens it"
   end
 
   test "collapse-all folds into the root, not over it" do

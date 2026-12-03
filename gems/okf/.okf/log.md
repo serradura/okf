@@ -26,6 +26,9 @@
   view, the touch card) used to clear it themselves before reading. They now
   call `freshLogs()` ([the server](structure/the-server.md)), one step toward
   taking the part out of the core.
+* **Change**: `files.js` is the only part that writes `foldedByRoot`. The
+  mobile list's toggle used to clear it and reopen the root itself. It now
+  calls `unfoldRoot()`, and the render test pins both the hook and the call.
 * **Change**: the graph page's pure helpers have
   [unit tests under node](design/browser-tests.md) (`web/test`,
   `rake web:test`). Each case was mutation-checked. No browser spec was
