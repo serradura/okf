@@ -33,7 +33,7 @@ splitter(document.getElementById('ftree-resizer'),fgrid,'--ftree-w','okf-ftree-w
    thing the section answers, and it answers it before the list is read. The
    title carries a title attribute because .rt truncates — the panel resizes,
    but the tooltip means a narrow one never hides a name outright. */
-function relList(t,arr){if(!arr.length)return'';
+export function relList(t,arr){if(!arr.length)return'';
  const row=id=>{const ty=typeOf[id]||'Untyped', ti=(byId[id]||{}).title||id;
   return `<a data-go="${esc(id)}" title="${esc(ti)}"><span class="dot" style="background:${color[ty]||'#64748b'}"></span><span class="rt">${esc(ti)}</span><span class="ty">${esc(ty)}</span></a>`;};
  return `<div class="rel"><h4>${t}<span class="c">${arr.length}</span></h4><div class="rellist">${arr.map(row).join('')}</div></div>`;}

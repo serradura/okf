@@ -31,7 +31,7 @@ const bootSplit=(()=>{
  const first=[],rest=[];
  edgeEls.forEach(el=>(el.data.cut===0?first:rest).push(el));
  return {first:first,rest:rest};})();
-const cy=cytoscape({container:document.getElementById('cy'),minZoom:MIN_ZOOM,maxZoom:1.6,wheelSensitivity:.2,
+export const cy=cytoscape({container:document.getElementById('cy'),minZoom:MIN_ZOOM,maxZoom:1.6,wheelSensitivity:.2,
  elements:[...NODES.map(n=>({data:{id:n.id,title:n.title,c:color[typeOf[n.id]||'Untyped']||'#64748b',sz:szOf(n.id)}})),...bootSplit.first],
  style:styleSheet(),layout:{name:LAYOUT,animate:false,nodeRepulsion:9000,idealEdgeLength:170,padding:40,nodeOverlap:24,avoidOverlap:true,spacingFactor:1.2,nodeDimensionsIncludeLabels:true}});
 /* Next frame, not next tick: the boot layout finished inside the constructor

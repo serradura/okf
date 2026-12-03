@@ -9,7 +9,7 @@ const btnPanel=document.getElementById('btn-panel'), sideWiden=document.getEleme
    time, so a call made before the card boots, or at a desktop width, takes the
    inspector's own path. */
 let registeredStandIn=null;
-function setStandIn(s){registeredStandIn=s;}
+export function setStandIn(s){registeredStandIn=s;}
 function standIn(){return registeredStandIn&&registeredStandIn.active()?registeredStandIn:null;}
 export function setSide(s){if(standIn())s='hidden';gbody.setAttribute('data-side',s);btnPanel.setAttribute('aria-pressed',String(s!=='hidden'));
  sideWiden.setAttribute('aria-pressed',String(s==='wide'));

@@ -34,7 +34,7 @@ const metaFromRow=c=>{const m={description:(c&&c.description)||''};const t=rowTr
 /* The one place meta reaches the DOM. Every producer-supplied string lands via
    textContent — never innerHTML — so no render path opens outside the
    sanitizer the bodies already pass through. */
-function renderMeta(el,meta){el.textContent='';
+export function renderMeta(el,meta){el.textContent='';
  const desc=String((meta&&meta.description)||'').trim();
  if(desc)el.appendChild(document.createTextNode(desc));
  else{const e=document.createElement('span');e.className='empty';e.textContent='no description';el.appendChild(e);}
@@ -46,8 +46,8 @@ function renderMeta(el,meta){el.textContent='';
  if(foldStatus(t.status)!=='stable')chip('status '+statusSlug(t.status),t.status);
  if(isExpired(t.stale_after))chip('stale','expired '+t.stale_after);
  if(line.childNodes.length)el.appendChild(line);}
-function getNodeBody(id){return EMBED?Promise.resolve(EMBED.bodies[id]||''):fetch(NODE_ENDPOINT+'?id='+encodeURIComponent(id)).then(r=>r.ok?r.text():'');}
-function getNodeMeta(id){return EMBED?Promise.resolve(metaFromRow(EMBED_ROW[id])):fetch(META_ENDPOINT+'?id='+encodeURIComponent(id)).then(r=>r.ok?r.json():{});}
+export function getNodeBody(id){return EMBED?Promise.resolve(EMBED.bodies[id]||''):fetch(NODE_ENDPOINT+'?id='+encodeURIComponent(id)).then(r=>r.ok?r.text():'');}
+export function getNodeMeta(id){return EMBED?Promise.resolve(metaFromRow(EMBED_ROW[id])):fetch(META_ENDPOINT+'?id='+encodeURIComponent(id)).then(r=>r.ok?r.json():{});}
 function show(id){const n=byId[id];if(!n)return false;const ty=typeOf[id]||'Untyped';const c=color[ty]||'#64748b';
  shownId=id;const opened=openPanel();sideBody.scrollTop=0;
  sideBody.innerHTML=`<button type="button" class="type facet" data-focus-type="${esc(ty)}" title="Show only ${esc(ty)} in the graph"><span class="dot" style="background:${c}"></span>${esc(ty)}</button>
@@ -86,7 +86,7 @@ function show(id){const n=byId[id];if(!n)return false;const ty=typeOf[id]||'Unty
 let centerTimer,centerCommits=0;window.__camCenters=0;
 /* The one place the counter moves. The touch card's band-pan (concept-preview.js)
    is a committed camera move too, so it counts through here as well. */
-function countCenter(){window.__camCenters=++centerCommits;}
+export function countCenter(){window.__camCenters=++centerCommits;}
 function centerOn(ele,delay){const p=standIn();if(p)return p.centerOn(ele);clearTimeout(centerTimer);
  const go=()=>{cy.resize();cy.stop();countCenter();cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});};
  if(delay)centerTimer=setTimeout(go,260);else{cy.stop();countCenter();cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});}}
@@ -94,7 +94,7 @@ function centerOn(ele,delay){const p=standIn();if(p)return p.centerOn(ele);clear
    a folder and a map: selection should mean the same thing on this canvas
    whatever was selected, and it used to mean three things — a concept dimmed the
    rest, a map did nothing, a folder node did nothing either. */
-function focusNode(ele,opened){if(!ele||!ele.length)return;
+export function focusNode(ele,opened){if(!ele||!ele.length)return;
  /* Dim the leaves and edges, never the compound area boxes: a parent's opacity
     cascades to the nodes inside it (effectiveOpacity), so dimming the boxes fades
     the whole graph — the selection and its neighbourhood included — and emphasis
@@ -109,7 +109,7 @@ function focusNode(ele,opened){if(!ele||!ele.length)return;
  linkReveal(ele);
  ele.closedNeighborhood().removeClass('dim');ele.addClass('hl');
  centerOn(ele,opened);}
-function select(id){const p=standIn();if(p)return p.select(id);
+export function select(id){const p=standIn();if(p)return p.select(id);
  const ele=cy.getElementById(id);if(!ele.length)return;const opened=show(id);
  focusNode(ele,opened);
  try{if(decodeURIComponent((location.hash||'').slice(1))!==id)location.hash=encodeURIComponent(id);}catch(e){}}

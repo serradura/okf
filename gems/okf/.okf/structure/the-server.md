@@ -43,8 +43,8 @@ The script is ES modules around one **core**:
 * **Modules** import what they use and export what others read. They are
   `payload.js` (the boot values and the indexes derived from them), the pure
   helpers under `lib/` (`html`, `dirs`, `status`), Cytoscape's style, Mermaid,
-  the §8 map payload, the §9 log payload, and after the core, the mobile
-  chrome, the keyboard, deep links, first visit and the hello.
+  the §8 map payload, the §9 log payload, and after the core, the touch card,
+  the mobile chrome, the keyboard, deep links, first visit and the hello.
   `lib/` holds no DOM and no page state at its top level, so `web/test`
   imports it under node (`rake web:test`).
 * **The core** is the parts that still share one scope, joined into one module
@@ -76,14 +76,15 @@ already ran last. `theme`, `bundles-panel` and `diagram-viewer` would have
 moved past other parts with side effects, so they stayed.
 
 The tail grows at its front. A part moved out to run after the core keeps its
-place only if it was the core's last part: `keyboard.js` was, and then
-`mobile.js`, which also had to stop writing `foldedByRoot` first. The
-keyboard's place matters: the touch card's Esc listener must be registered before the
+place only if it was the core's last part: `keyboard.js` was, then
+`mobile.js` and `concept-preview.js`, each once its writes into the core had
+become hooks. The keyboard's place matters: the touch card's Esc listener must be registered before the
 keyboard's, or Esc over the shortcut sheet or the diagram closes the card along
 with it. No browser spec pins that order. A probe that swapped the two blocks
 saw the card close. So the card reads the sheet and the bundle switcher from
 the DOM rather than importing them from `keyboard.js`, since an import would
-run the keyboard first.
+run the keyboard first. Both are modules now, and `main.js`, which imports them
+in that order, says so where a reorder would happen.
 
 Rollup hoists every module into the one scope of the built script. That keeps
 every top-level name a page global, which the browser suite reads (`cy`,

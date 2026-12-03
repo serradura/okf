@@ -26,6 +26,12 @@
    · setSide() is pinned to "hidden", so `\` cannot raise an inspector that
      show() never fills.
    · showDir() and showLog() fill the card, for the reason fillDir gives. ── */
+import { BUNDLE, byId, typeOf, color, outL, inL, root } from "./payload.js";
+import { esc } from "./lib/html.js";
+import { renderMarkdown } from "./mermaid.js";
+import { getIndex, listingHtml } from "./map-payload.js";
+import { freshLogs } from "./log-payload.js";
+import { cy, dgv, setStandIn, relList, select, getNodeMeta, renderMeta, getNodeBody, countCenter, focusNode } from "okf:core";
 (function(){
  const card=document.getElementById('preview'),grip=document.getElementById('pv-grip'),
        head=document.getElementById('pv-head'),body=document.getElementById('pv-body'),
@@ -115,10 +121,10 @@
   bodyIn.innerHTML='<div class="body" id="pv-md"></div>';
   return document.getElementById('pv-md');}
  function fillDir(dir){getIndex().then(function(dirs){const d=dirs.find(x=>x.dir===dir);if(!d)return;
-  const types=Object.entries(d.types||{}).map(([t,n])=>(t||'Untyped')+' '+n).join(' · ');
+  const byType=Object.entries(d.types||{}).map(([t,n])=>(t||'Untyped')+' '+n).join(' · ');
   const el=fillHead(d.present?'index.md':'no index.md · synthesized',
    d.dir==='.'?BUNDLE:d.dir+'/',
-   d.count+' concept'+(d.count===1?'':'s')+(types?' · '+types:''));
+   d.count+' concept'+(d.count===1?'':'s')+(byType?' · '+byType:''));
   if(d.present)renderMarkdown(el,d.body||'');else el.innerHTML=listingHtml(d.listing);
   bodyIn.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>select(a.getAttribute('data-go')));
   raise();}).catch(function(){});}

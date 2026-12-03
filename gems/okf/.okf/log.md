@@ -21,6 +21,10 @@
 
 ## 2026-12-03
 
+* **Change**: the touch card is a module that runs after the core, just
+  before the mobile chrome, which is where it already ran
+  ([the server](structure/the-server.md)). It registers as the inspector's
+  stand-in through an import rather than by reassigning names in the core.
 * **Change**: the mobile chrome is a module that runs after the core, just
   before the keyboard, which is where it already ran
   ([the server](structure/the-server.md)). It imports the four names it
