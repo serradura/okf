@@ -21,9 +21,10 @@ resource: lib/okf/render/graph.rb
 
 The template itself is `graph/template.html.erb` beside `render/graph.rb`, about
 3,600 lines of inline JS and CSS. Both halves open with a section map; the JS
-one also names the three seams that actually couple the sections
-(`applyGraphFilter`, `setView`, the lazy caches). Read it before editing —
-`grep -n '── '` on the template prints the same list with live line numbers.
+one, at the top of `web/src/js/payload.js`, also names the three seams that
+actually couple the sections (`applyGraphFilter`, `setView`, the lazy caches).
+Read it before editing — `grep -n '── '` on the template prints the same list
+with live line numbers.
 
 # The template is built, and edited in its parts
 
@@ -34,11 +35,39 @@ in two halves:
 * **the shell**: the html and css parts, joined in the order `web/build.rb`
   lists. A later stylesheet outranks an earlier one;
 * **the script**: `web/src/js`, bundled by Vite from `web/vite.config.js` and
-  inlined between the shell's two halves. The parts that still share one scope
-  are joined into a single module, the core, in the order they run, so every
-  top-level name stays visible to every part, as in the one script they were
-  cut from. `main.js` is the entry. A file under `web/src/js` that neither the
-  core lists nor anything imports fails the build.
+  inlined between the shell's two halves. `main.js` is the entry. A file under
+  `web/src/js` that the bundle never reaches fails the build.
+
+The script is ES modules around one **core**:
+
+* **Modules** import what they use and export what others read. They are
+  `payload.js` (the boot values and the indexes derived from them), the pure
+  helpers under `lib/` (`html`, `dirs`, `status`), Cytoscape's style, Mermaid,
+  the §8 map payload, and after the core, deep links, first visit and the hello.
+  `lib/` holds no DOM and no page state at its top level, so a test imports it
+  under node.
+* **The core** is the parts that still share one scope, joined into one module
+  in the order they run. They read each other's names, and some reassign them:
+  `concept-preview.js` wraps six functions from other parts by reassigning
+  them, and three parts write `LOGS`. An import is read-only, so these stay
+  together until those writes become explicit hooks. `core.js` is the core's
+  one import list, because a name may be imported once per module.
+
+Only parts whose move kept the page's execution order were taken out of the
+core. `payload.js` already ran first, the leaves only declare, and the tail
+already ran last. `theme`, `bundles-panel` and `diagram-viewer` would have
+moved past other parts with side effects, so they stayed.
+
+Rollup hoists every module into the one scope of the built script. That keeps
+every top-level name a page global, which the browser suite reads (`cy`,
+`linkMode`, `fitGraph`…). It also means a forgotten import still works by
+accident. `web/plugins.js` refuses both failure modes at build time:
+
+* a name used from another module without an import, so the import lists stay
+  true. It reads names, not scopes, so a local that shadows another module's
+  name is refused too;
+* a top-level name declared twice. Rollup would rename one (`cy$1`), and the
+  suite would read the other.
 
 Vite is pinned at **7**, which bundles with Rollup. Rollup edits the source text
 in place, so the built script keeps every comment and nearly every byte of the
@@ -60,7 +89,7 @@ Edit a part, run `bundle exec rake web:build`, commit both. Building needs node
 `web/package-lock.json` pins it). **Checking does not.** The built file carries
 one ERB comment that says it was built and stamps two digests: of what the
 script was built from (`web/src/js`, `package.json`, the lockfile,
-`vite.config.js`) and of the script as inlined. An ERB comment renders as
+`vite.config.js`, `plugins.js`) and of the script as inlined. An ERB comment renders as
 nothing. `test/unit/web_sources_test.rb` and `rake web:verify` rebuild the
 shell from its parts and re-digest both, so they name each way of drifting
 without a JavaScript toolchain:

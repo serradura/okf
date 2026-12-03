@@ -1,5 +1,5 @@
 /* ── layout: 5 built-ins + extension layouts loaded lazily on first use ── */
-const layoutSel=document.getElementById('layout');
+export const layoutSel=document.getElementById('layout');
 const LAYOUT_EXT={
  fcose:{srcs:[['https://cdn.jsdelivr.net/npm/layout-base@2.0.1/layout-base.js','sha384-5E2lB9AIGE6LRCnOOSTnZRlYZFZ01iMeN2fw97Z1r4Z/kXALxKw2AC+ZzQqoeDsG'],['https://cdn.jsdelivr.net/npm/cose-base@2.2.0/cose-base.js','sha384-RswRBkrMsPUYpJLbZ1CVA08zbNzAkykE2oGJTujBwfjWNdfxv2WVjLJNqv1LhAOp'],['https://cdn.jsdelivr.net/npm/cytoscape-fcose@2.2.0/cytoscape-fcose.js','sha384-uk5Wbjq1+KqUdHO30w7N7GrEGdzBhaJeW9o/ANF6v9+yx3M/cBmoX51C000JNCUf']],reg:'cytoscapeFcose'},
  dagre:{srcs:[['https://cdn.jsdelivr.net/npm/dagre@0.8.5/dist/dagre.min.js','sha384-2IH3T69EIKYC4c+RXZifZRvaH5SRUdacJW7j6HtE5rQbvLhKKdawxq6vpIzJ7j9M'],['https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.min.js','sha384-EHCdyFVbhtbpgI+4x7ETlZUvJwOkxJublmhTpH114NSk3fqfiUgcLl6pQm8JQwg9']],reg:'cytoscapeDagre'},
@@ -7,7 +7,7 @@ const LAYOUT_EXT={
 };
 const loadedExt={};
 /* Lazy-load a pinned CDN script and verify its SRI digest before execution. */
-function loadScript(src,integrity){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(integrity){s.integrity=integrity;s.crossOrigin='anonymous';}s.onload=res;s.onerror=()=>rej(new Error(src));document.head.appendChild(s);});}
+export function loadScript(src,integrity){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(integrity){s.integrity=integrity;s.crossOrigin='anonymous';}s.onload=res;s.onerror=()=>rej(new Error(src));document.head.appendChild(s);});}
 async function ensureLayout(name){const ext=LAYOUT_EXT[name];if(!ext||loadedExt[name])return true;
  try{for(const [src,integrity] of ext.srcs)await loadScript(src,integrity);cytoscape.use(window[ext.reg]);loadedExt[name]=true;return true;}
  catch(e){console.warn('layout '+name+' failed to load',e);return false;}}
@@ -37,7 +37,7 @@ function layoutOpts(name){const base={animate:animateMode(),padding:40,nodeOverl
  if(name==='cola')return{...base,name:'cola',maxSimulationTime:2500,edgeLength:160,nodeSpacing:8};
  if(name==='cose')return{...base,name:'cose',nodeRepulsion:9000,idealEdgeLength:170};
  return{...base,name};}
-async function runLayout(name){if(await ensureLayout(name))cy.layout(layoutOpts(name)).run();else layoutSel.value='cose';}
+export async function runLayout(name){if(await ensureLayout(name))cy.layout(layoutOpts(name)).run();else layoutSel.value='cose';}
 layoutSel.onchange=e=>{if(clustered)return;runLayout(e.target.value);};
 layoutSel.value=LAYOUT;
 

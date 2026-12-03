@@ -44,7 +44,7 @@ module WebSources
 
   # What the script is built from besides web/src/js: the toolchain's pin and
   # its configuration. A change to either can change the bundle.
-  BUILD_INPUTS = %w[package.json package-lock.json vite.config.js].freeze
+  BUILD_INPUTS = %w[package.json package-lock.json vite.config.js plugins.js].freeze
 
   STAMPED = / sources:([0-9a-f]{64}) script:([0-9a-f]{64}) %>/.freeze
 

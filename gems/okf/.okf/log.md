@@ -22,6 +22,14 @@
 ## 2026-12-03
 
 * **Change**: the graph page's script is
+  [ES modules around one core](structure/the-server.md). `payload.js`, the
+  leaves that only declare, and the tail are modules with explicit imports.
+  Pure helpers moved to `web/src/js/lib/` (`esc`, the directory functions, the
+  §5 status and trust rules). The parts that reassign each other's names stay
+  joined in the core, and `core.js` holds its imports. The build refuses a name
+  used without its import, and a top-level name declared twice. Rollup would
+  have renamed one, and the browser suite reads globals by name.
+* **Change**: the graph page's script is
   [bundled by Vite](structure/the-server.md) from `web/src/js`, and the html
   and css parts go around it. Vite is pinned at 7 because its Rollup keeps the
   parts' text and comments; 8's Rolldown reprints every line. The template

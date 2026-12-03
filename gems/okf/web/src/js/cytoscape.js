@@ -1,5 +1,6 @@
 /* ── Cytoscape ── */
-function styleSheet(){const ink=cvar('--ink'),halo=cvar('--canvas'),edge=cvar('--edge');
+import { cvar } from "./payload.js";
+export function styleSheet(){const ink=cvar('--ink'),halo=cvar('--canvas'),edge=cvar('--edge');
  return [
   {selector:'node',style:{'background-color':'data(c)','label':'data(title)','color':ink,'font-family':'Poppins,sans-serif',
    'font-size':10,'font-weight':500,'text-wrap':'wrap','text-max-width':120,'text-valign':'bottom','text-margin-y':5,
@@ -41,4 +42,4 @@ function styleSheet(){const ink=cvar('--ink'),halo=cvar('--canvas'),edge=cvar('-
    where cose spreads the compound boxes wide, needs to go well below this, and
    a floor above the fitting zoom puts the whole picture out of reach, fit
    button included. relaxZoom() lowers it to follow anything bigger. */
-const MIN_ZOOM=.2;
+export const MIN_ZOOM=.2;

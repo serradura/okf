@@ -6,8 +6,8 @@ const inited={};
    to go, and (mirrored in CSS) whether the box is shown at all. Stats is the
    only view absent here: it reads, it does not filter. */
 const SEARCH_PH={graph:'search concepts…',catalog:'search concepts…',files:'filter files…',tags:'search tags…'};
-function goToGraph(id){setView('graph');requestAnimationFrame(()=>select(id));}
-function setView(v){if(v===view)return;view=v;document.getElementById('app').setAttribute('data-view',v);
+export function goToGraph(id){setView('graph');requestAnimationFrame(()=>select(id));}
+export function setView(v){if(v===view)return;view=v;document.getElementById('app').setAttribute('data-view',v);
  railActive();ctlBadge();
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+v));
  const ph=SEARCH_PH[v];
@@ -40,7 +40,7 @@ function railActive(){const v=activeRail();
 /* The root map, opened. There is no longer a view to send anyone to instead:
    index.md is a row in the tree like any other, so "read the index" can only
    mean the file. */
-function readIndex(){setView('files');openReserved('index','index.md');}
+export function readIndex(){setView('files');openReserved('index','index.md');}
 /* The second beat, and only where it is true: above 768px the rail is on screen
    and needs no introduction. It fires on *leaving the graph* rather than off the
    first note's button, so the reader who dismissed that note and found their own

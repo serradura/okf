@@ -1,4 +1,4 @@
-<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:f848839f4a5681a07403025f793bf769400bdb2d6f85de25ad80a634e63fe0a9 script:72cf90495fb0f60198d4c233fc000f38cfd7da185fbfaa09a5232d4f8d098bce %><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:370fc4b6447226964de55859f3a24668831a7aee9c651cff37953d1446e55715 script:2063542e48238de2a471c113cc3bef8f1c61b2df2b8f52ea28f45a898c76ec1e %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -1192,23 +1192,32 @@
 
 <script type="application/json" id="okf-boot"><%= boot_json %></script>
 <script>
-/* ═══ JS sections, in file order ════════════════════════════════════════════
+/* ═══ JS sections, in the order they run ═══════════════════════════════════
    Same `── name ──` banners as the CSS above; same grep prints them with live
-   line numbers.
+   line numbers. Each is a file under gems/okf/web/src/js; main.js is the entry.
 
-     payload + derived indexes     Cytoscape (style, instance)
-     Mermaid (lazy)                fullscreen diagram viewer
+   Modules, which import what they use and export what others read:
+     payload + derived indexes     lib/html · lib/dirs · lib/status (pure)
+     Cytoscape (style)             Mermaid (lazy)
+     §8 map payload
+
+   The core, one module of parts that still share one scope (core.js says
+   why, and holds its imports):
+     the first layout              fullscreen diagram viewer
      inspector                     drag-resize splitters
-     graph filters                 layout
-     cluster by directory          file-tree mode
-     the authored layer            fit to screen
+     §5 trust                      graph filters
+     layout                        cluster by directory
+     file-tree mode                the authored layer
+     the link layer                fit to screen
      view switching                full-text search
      catalog                       files
      tags                          stats
-     theme / fullscreen            §8 map payload · §9 log payload
+     theme / fullscreen            §9 log payload
      command palette               the search bridge
-     concept preview (touch)       mobile drawer + sheet
-     keyboard                      deep links · first visit
+     bundles slide-over            concept preview (touch)
+     mobile drawer + sheet         keyboard
+
+   Modules after the core: deep links · first visit · a small hello
 
    ── What actually couples these ──────────────────────────────────────────
    The sections are tidy lexically and entangled at runtime, which is why a
@@ -1271,7 +1280,7 @@ const MANAGE_ROOT=BOOT.manageRoot, MANAGE_TOKEN=BOOT.manageToken;
    getter resolves from it instead (the /node/meta trust line composed from the
    catalog row), so one file needs no server and the endpoint consts above go inert. */
 const EMBED=BOOT.embed;
-/* Full-text search state (MiniSearch, lazy — built on first search). One ranked
+/* Full-text search fields (MiniSearch, lazy; its state is full-text-search.js). One ranked
    index behind the search box for the graph, catalog and files views. It indexes
    title/id/type/tags/description in every mode, plus each concept body and its
    source text wherever the page already holds them: `okf render` bakes both in,
@@ -1283,7 +1292,6 @@ const EMBED=BOOT.embed;
    (see .okf/capabilities/search.md). Same 7.2.0 build and config as the Ruby
    port, so a Ruby-built index and this one rank identically. */
 const FT_FIELDS=['title','id','type','tags','description'].concat(EMBED?['body','sources']:[]);
-let _MiniSearch=null,ftIndex=null,ftBuilding=null;
 const descOf={};
 const MIN=BOOT.minSize, MAX=BOOT.maxSize;
 const PALETTE=["#6E56CF","#D97757","#22C55E","#3B82F6","#EAB308","#EC4899","#14B8A6","#F97316","#A855F7","#0EA5E9","#84CC16","#EF4444","#64748B"];
@@ -1298,15 +1306,27 @@ const types=Object.keys(TYPES).sort();
 const color=Object.fromEntries(types.map((t,i)=>[t,PALETTE[i%PALETTE.length]]));
 const deg=id=>(outL[id]||[]).length+(inL[id]||[]).length;
 const szOf=id=>Math.max(MIN,Math.min(MAX,MIN+deg(id)*4));
+const cvar=n=>getComputedStyle(root).getPropertyValue(n).trim();
+const isDark=()=>root.getAttribute('data-theme')==='dark';
+const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* Where a bundle lives, for the rows that name it — and only where that says
+   something its slug does not. The slug is the name (`@okf-gem`, /b/okf-gem/);
+   the folder is a fact about it, so a row shows the fact beside the name and
+   drops it when the two read alike. Server-side twin: Bundle::Folder.label,
+   which is what `title` already arrived as. */
+const bundleWhere=b=>b.title===b.slug?'':(b.title||'');
+
+/* ── lib/html: escaping for text and attributes ──
+   Pure, like everything under lib/: no DOM and no page state at the top
+   level, so web/test imports it under node as it is. */
 // Quotes included, because this escape feeds attributes as well as text:
 // `href="${esc(...)}"` breaks out of its own quoting the moment one survives.
 // The Ruby half of the page escapes the same set (Rack::Utils.escape_html), and
 // an escape whose safety depends on where the caller happens to interpolate it
 // is the shape of the XSS this page's trust boundary exists to refuse.
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cvar=n=>getComputedStyle(root).getPropertyValue(n).trim();
-const isDark=()=>root.getAttribute('data-theme')==='dark';
-const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ── lib/dirs: a concept id read as a directory path ── (pure, see lib/html) */
 /* A concept's directory — the whole path, "." at the root — mirroring the
    `dir` every catalog row carries. This used to be `areaOf`, the *first path
    segment* only: a word the OKF spec never uses, and a projection that made
@@ -1323,12 +1343,39 @@ const underDir=(d,path)=>d===path||d.indexOf(path+'/')===0;
 /* `.` is the data; `(root)` is what a human reads. A box caption is the last
    segment — a full path on every nested box would bury the picture in text. */
 const dirLabel=d=>d==='.'?'(root)':d.split('/').pop()+'/';
-/* Where a bundle lives, for the rows that name it — and only where that says
-   something its slug does not. The slug is the name (`@okf-gem`, /b/okf-gem/);
-   the folder is a fact about it, so a row shows the fact beside the name and
-   drops it when the two read alike. Server-side twin: Bundle::Folder.label,
-   which is what `title` already arrived as. */
-const bundleWhere=b=>b.title===b.slug?'':(b.title||'');
+
+/* ── lib/status: the §5 trust rules ── (pure, see lib/html; trust.js says
+   why each rule holds) */
+const TODAY=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const isExpired=sa=>!!sa&&/^\d{4}-\d{2}-\d{2}$/.test(sa)&&TODAY()>=sa;
+/* One fold for every status keying — chips, facets, suppression — because the
+   row carries the DECLARED value and the CLI folds case when it narrows: a
+   `status: Stable` bundle otherwise grew duplicate facet chips filtering
+   disjoint sets, and "Stable" cards wore a chip the default never earns. The
+   raw spelling still renders as the chip's text; only keys fold. */
+const foldStatus=v=>{const s=String(v==null?'':v).trim().toLowerCase();return s||'stable';};
+/* The folded value is a filter key, not a class name: §4.1 lets a producer
+   declare `In Review`, which folded straight into the attribute became
+   `class="status in review"` — two classes a stylesheet may already own. One
+   token for the class, the raw spelling still the chip's text. */
+const statusSlug=v=>foldStatus(v).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'stable';
+const statusChip=c=>foldStatus(c.status)!=='stable'?`<span class="status ${esc(statusSlug(c.status))}">${esc(c.status)}</span>`:'';
+/* An `unverified` tier is an answer, not an absence — but only once a concept
+   declared `generated:`, since a v0.1 concept declaring neither would wear a
+   chip about a family it never had. The catalog's trust facet gates on this
+   same predicate: a tier shown on every card with no group to narrow on was
+   the shape it took when the two were spelled separately.
+
+   The rule's home is Ruby — Concept.shows_trust?, which the server's
+   /node/meta and okf-tui both ask. This is the client-side twin, unavoidable
+   because it runs over baked rows with no Ruby to call; a change to one is a
+   change to both, and render_test.rb pins them equal so the copy cannot drift
+   silently. */
+const showsTrust=c=>!!(c.trust&&!(c.trust==='unverified'&&!c.generated));
+const trustChip=c=>showsTrust(c)?`<span class="tier ${esc(c.trust)}">${esc(c.trust)}</span>`:'';
+/* No `by` means v0.1 lifted this from a `timestamp`, which recorded no actor.
+   Printing one would be the false provenance claim §5 exists to prevent. */
+const genChip=c=>c.generated_at?`<span class="mini">⌂ ${esc(c.generated_at)}${c.generated_by?' by '+esc(c.generated_by):''}</span>`:'';
 
 /* ── Cytoscape ── */
 function styleSheet(){const ink=cvar('--ink'),halo=cvar('--canvas'),edge=cvar('--edge');
@@ -1374,6 +1421,41 @@ function styleSheet(){const ink=cvar('--ink'),halo=cvar('--canvas'),edge=cvar('-
    a floor above the fitting zoom puts the whole picture out of reach, fit
    button included. relaxZoom() lowers it to follow anything bigger. */
 const MIN_ZOOM=.2;
+
+/* ── Mermaid (lazy) ── */
+let _mermaid=null;
+function loadMermaid(){return _mermaid||(_mermaid=loadScript('https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js','sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2').then(()=>{window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'});return window.mermaid;}));}
+let mermaidSeq=0;
+function processMermaid(el){const blocks=[...el.querySelectorAll('code.language-mermaid')];if(!blocks.length)return;
+ loadMermaid().then(m=>{const nodes=[];blocks.forEach(b=>{const pre=b.closest('pre');const d=document.createElement('div');
+  d.className='mermaid';d.dataset.src=b.textContent;d.id='mmd-'+(++mermaidSeq);d.textContent=b.textContent;
+  d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label','Expand diagram');d.title='Expand — pan & zoom';
+  pre.replaceWith(d);nodes.push(d);});
+  m.run({nodes}).catch(()=>{});}).catch(()=>{});}
+function rethemeMermaid(){if(!window.mermaid)return;const nodes=[...document.querySelectorAll('.mermaid')];if(!nodes.length)return;
+ window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'});
+ nodes.forEach(d=>{if(d.dataset.src){d.removeAttribute('data-processed');d.innerHTML='';d.textContent=d.dataset.src;}});
+ window.mermaid.run({nodes}).catch(()=>{});}
+function renderMarkdown(el,text){el.innerHTML=text?DOMPurify.sanitize(marked.parse(text)):'<span class="empty">empty body</span>';processMermaid(el);}
+
+/* ── the §8 map payload — feeds folder clicks, the Indexes tab, and previews ── */
+let INDEX=null;
+function getIndex(){return INDEX||(INDEX=EMBED?Promise.resolve(EMBED.index):fetch(INDEX_ENDPOINT).then(r=>r.json()).then(d=>d.directories));}
+function listingHtml(items){if(!items||!items.length)return '<p class="empty" style="margin:10px 0 0">No concepts directly here.</p>';
+ return '<ul class="ix-listing">'+items.map(it=>`<li><a data-go="${esc(it.id)}">${esc(it.title||it.id)}</a>${it.description?` <span class="d">— ${esc(it.description)}</span>`:''}</li>`).join('')+'</ul>';}
+
+/* ═══ the core ═════════════════════════════════════════════════════════════
+   The parts web/vite.config.js lists after this one still share one scope.
+   They read each other's top-level names, and some reassign them —
+   concept-preview wraps six functions declared in other parts by reassigning
+   them, and three parts write LOGS — which an ES module import cannot do. So
+   they are joined into one module, and this is its import list: one list,
+   because a name may be imported only once per module.
+
+   Everything the core takes from the modules around it is named here, and the
+   build refuses a name used without its import (web/plugins.js), so this list
+   stays a true account of what the core depends on.
+   ═════════════════════════════════════════════════════════════════════════ */
 /* ── the first layout runs on the strongest links only ──
    The boot layout is the wait on a big bundle, and it is the *edges* that make
    it one. Measured on 414 concepts / 1829 links: cose takes 6.25s, of which
@@ -1426,22 +1508,6 @@ new ResizeObserver(()=>{clearTimeout(cyResizeTimer);cyResizeTimer=setTimeout(()=
 const cyEl=document.getElementById('cy');
 cy.on('mouseover','node',()=>cyEl.style.cursor='pointer');
 cy.on('mouseout','node',()=>cyEl.style.cursor='');
-
-/* ── Mermaid (lazy) ── */
-let _mermaid=null;
-function loadMermaid(){return _mermaid||(_mermaid=loadScript('https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js','sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2').then(()=>{window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'});return window.mermaid;}));}
-let mermaidSeq=0;
-function processMermaid(el){const blocks=[...el.querySelectorAll('code.language-mermaid')];if(!blocks.length)return;
- loadMermaid().then(m=>{const nodes=[];blocks.forEach(b=>{const pre=b.closest('pre');const d=document.createElement('div');
-  d.className='mermaid';d.dataset.src=b.textContent;d.id='mmd-'+(++mermaidSeq);d.textContent=b.textContent;
-  d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label','Expand diagram');d.title='Expand — pan & zoom';
-  pre.replaceWith(d);nodes.push(d);});
-  m.run({nodes}).catch(()=>{});}).catch(()=>{});}
-function rethemeMermaid(){if(!window.mermaid)return;const nodes=[...document.querySelectorAll('.mermaid')];if(!nodes.length)return;
- window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'});
- nodes.forEach(d=>{if(d.dataset.src){d.removeAttribute('data-processed');d.innerHTML='';d.textContent=d.dataset.src;}});
- window.mermaid.run({nodes}).catch(()=>{});}
-function renderMarkdown(el,text){el.innerHTML=text?DOMPurify.sanitize(marked.parse(text)):'<span class="empty">empty body</span>';processMermaid(el);}
 
 /* ── fullscreen diagram viewer — Panzoom (lazy, like Mermaid): click a rendered
    diagram to inspect it full screen; drag pans, wheel or pinch zooms. ── */
@@ -1604,37 +1670,10 @@ function showLog(path){LOGS=null;getLogs().then(logs=>{const l=logs.find(x=>x.pa
                The raw boolean is the one predicate that gets this right.
    · expired — computed HERE, against the viewer's own today. A baked verdict
                is wrong from the next midnight and a static render lives for
-               months; the page compares dates the way the CLI does. */
-const TODAY=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
-const isExpired=sa=>!!sa&&/^\d{4}-\d{2}-\d{2}$/.test(sa)&&TODAY()>=sa;
-/* One fold for every status keying — chips, facets, suppression — because the
-   row carries the DECLARED value and the CLI folds case when it narrows: a
-   `status: Stable` bundle otherwise grew duplicate facet chips filtering
-   disjoint sets, and "Stable" cards wore a chip the default never earns. The
-   raw spelling still renders as the chip's text; only keys fold. */
-const foldStatus=v=>{const s=String(v==null?'':v).trim().toLowerCase();return s||'stable';};
-/* The folded value is a filter key, not a class name: §4.1 lets a producer
-   declare `In Review`, which folded straight into the attribute became
-   `class="status in review"` — two classes a stylesheet may already own. One
-   token for the class, the raw spelling still the chip's text. */
-const statusSlug=v=>foldStatus(v).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'stable';
-const statusChip=c=>foldStatus(c.status)!=='stable'?`<span class="status ${esc(statusSlug(c.status))}">${esc(c.status)}</span>`:'';
-/* An `unverified` tier is an answer, not an absence — but only once a concept
-   declared `generated:`, since a v0.1 concept declaring neither would wear a
-   chip about a family it never had. The catalog's trust facet gates on this
-   same predicate: a tier shown on every card with no group to narrow on was
-   the shape it took when the two were spelled separately.
+               months; the page compares dates the way the CLI does.
 
-   The rule's home is Ruby — Concept.shows_trust?, which the server's
-   /node/meta and okf-tui both ask. This is the client-side twin, unavoidable
-   because it runs over baked rows with no Ruby to call; a change to one is a
-   change to both, and render_test.rb pins them equal so the copy cannot drift
-   silently. */
-const showsTrust=c=>!!(c.trust&&!(c.trust==='unverified'&&!c.generated));
-const trustChip=c=>showsTrust(c)?`<span class="tier ${esc(c.trust)}">${esc(c.trust)}</span>`:'';
-/* No `by` means v0.1 lifted this from a `timestamp`, which recorded no actor.
-   Printing one would be the false provenance claim §5 exists to prevent. */
-const genChip=c=>c.generated_at?`<span class="mini">⌂ ${esc(c.generated_at)}${c.generated_by?' by '+esc(c.generated_by):''}</span>`:'';
+   The rules are pure functions in lib/status.js; this section reads a
+   concept and renders what they decide. */
 /* Two per-concept reads shared by the inspector and the files preview: the raw
    markdown body (rendered client-side) and the meta object {description,trust}.
    Live they hit /node and /node/meta (JSON); under EMBED both resolve from the
@@ -2320,6 +2359,7 @@ document.querySelectorAll('.rail-item').forEach(b=>b.onclick=()=>{
    (title>id>tags>type=description>body). Until it is ready — or if the CDN is
    unreachable — ftMatch returns null and each view keeps its substring filter,
    so the box is never dead. */
+let _MiniSearch=null,ftIndex=null,ftBuilding=null;
 function loadMiniSearch(){return _MiniSearch||(_MiniSearch=loadScript('https://cdn.jsdelivr.net/npm/minisearch@7.2.0/dist/umd/index.js','sha384-KuHy7eg9MqWBVrMXJC0WN6q4d3+KBquZ3Htgex79A4REptrDvGOXfAgZ0VOJ1Mdx').then(()=>window.MiniSearch));}
 function buildFtIndex(){return ftIndex?Promise.resolve(ftIndex):(ftBuilding||(ftBuilding=Promise.all([loadMiniSearch(),getCatalog()]).then(([MiniSearch,list])=>{
  const idx=new MiniSearch({idField:'id',fields:FT_FIELDS,storeFields:['id'],
@@ -2728,12 +2768,6 @@ const appEl=document.getElementById('app'), btnFull=document.getElementById('btn
 const fsOn=()=>document.fullscreenElement===appEl;
 btnFull.onclick=()=>{if(fsOn())document.exitFullscreen();else if(appEl.requestFullscreen)appEl.requestFullscreen();};
 document.addEventListener('fullscreenchange',()=>btnFull.setAttribute('aria-pressed',String(fsOn())));
-
-/* ── the §8 map payload — feeds folder clicks, the Indexes tab, and previews ── */
-let INDEX=null;
-function getIndex(){return INDEX||(INDEX=EMBED?Promise.resolve(EMBED.index):fetch(INDEX_ENDPOINT).then(r=>r.json()).then(d=>d.directories));}
-function listingHtml(items){if(!items||!items.length)return '<p class="empty" style="margin:10px 0 0">No concepts directly here.</p>';
- return '<ul class="ix-listing">'+items.map(it=>`<li><a data-go="${esc(it.id)}">${esc(it.title||it.id)}</a>${it.description?` <span class="d">— ${esc(it.description)}</span>`:''}</li>`).join('')+'</ul>';}
 
 /* ── log payload (the §9 history) — read by the Files view's log entries ── */
 let LOGS=null;
@@ -3621,6 +3655,7 @@ try{if(!localStorage.getItem('okf-hello')){
 /* ── a small hello for the curious ── */
 try{console.log('%cokf%c — knowledge as code. '+NODES.length+' concepts, one graph.','color:#e21e1e;font-weight:700;font-size:15px','color:inherit');}catch(e){}
 
-/* The page's entry. The core is every part that still shares one scope,
-   joined by web/vite.config.js in the order the parts run. */
+/* The page entry, in the order the page runs: the core, and through its
+   imports every module it reads, then what runs after it. The section map is
+   at the top of payload.js, which runs first. */
 </script></body></html>

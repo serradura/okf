@@ -8,53 +8,24 @@
 // 8 bundles with Rolldown, which reprints the code from its AST, drops every
 // comment and reformats every line. Measured on the same parts, that broke 33
 // suite assertions that read the page's script.
-import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
+import { core, oneScope } from "./plugins.js";
 
 const JS = path.resolve(import.meta.dirname, "src/js");
 
-// The parts that still share one scope, in the order they run. They are
-// joined into a single module, the core, so every top-level name stays
-// visible to every part, exactly as in the one inline script they were cut
-// from.
+// The parts that still share one scope, in the order they run (plugins.js).
 const CORE = [
-  "payload.js", "cytoscape.js", "boot-layout.js", "mermaid.js", "diagram-viewer.js",
-  "inspector.js", "splitters.js", "trust.js", "graph-filters.js", "layout.js", "cluster.js",
-  "file-tree.js", "authored-layer.js", "link-layer.js", "fit.js", "views.js", "full-text-search.js",
-  "catalog.js", "files.js", "tags.js", "stats.js", "theme.js", "map-payload.js", "log-payload.js",
-  "command-palette.js", "search-bridge.js", "bundles-panel.js", "concept-preview.js", "mobile.js",
-  "keyboard.js", "deep-links.js", "first-visit.js", "hello.js",
+  "core.js", "boot-layout.js", "diagram-viewer.js", "inspector.js", "splitters.js", "trust.js",
+  "graph-filters.js", "layout.js", "cluster.js", "file-tree.js", "authored-layer.js", "link-layer.js",
+  "fit.js", "views.js", "full-text-search.js", "catalog.js", "files.js", "tags.js",
+  "stats.js", "theme.js", "log-payload.js", "command-palette.js", "search-bridge.js", "bundles-panel.js",
+  "concept-preview.js", "mobile.js", "keyboard.js",
 ];
-
-// Inside src/js, so a relative import from the core resolves beside the parts.
-const CORE_ID = path.join(JS, "__core__.js");
-
-// Serves the core, and refuses a file under src/js that never reached the
-// bundle: a part left out of CORE, or a module nothing imports, would
-// otherwise vanish from the page with nothing to say so.
-function core() {
-  return {
-    name: "okf-core",
-    resolveId(id) {
-      return id === "okf:core" ? CORE_ID : null;
-    },
-    load(id) {
-      return id === CORE_ID ? CORE.map((part) => readFileSync(path.join(JS, part), "utf8")).join("") : null;
-    },
-    generateBundle() {
-      const reached = new Set([ ...this.getModuleIds() ].map((id) => path.resolve(id)));
-      const missing = readdirSync(JS, { recursive: true })
-        .filter((file) => file.endsWith(".js"))
-        .filter((file) => !CORE.includes(file) && !reached.has(path.join(JS, file)));
-      if (missing.length) this.error(`web/src/js has files the page never reaches: ${missing.join(", ")}`);
-    },
-  };
-}
 
 export default defineConfig({
   logLevel: "warn",
-  plugins: [ core() ],
+  plugins: [ core({ dir: JS, parts: CORE }), oneScope() ],
   build: {
     outDir: "dist",
     emptyOutDir: true,

@@ -1,4 +1,6 @@
 /* ── deep links ── */
+import { byId } from "./payload.js";
+import { layoutSel, runLayout, readIndex, setView, goToGraph } from "okf:core";
 const Q=new URLSearchParams(location.search),QL=Q.get('layout'),QS=Q.get('select');
 if(QL&&[...layoutSel.options].some(o=>o.value===QL)){layoutSel.value=QL;runLayout(QL);}
 const QV=Q.get('view');

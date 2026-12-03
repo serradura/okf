@@ -6,6 +6,7 @@
    and cost every visitor the view that makes a bundle legible at a glance.
    The wording is written for a finger, because a phone is where a newcomer is
    least oriented and where "click" means nothing. */
+import { readIndex } from "okf:core";
 try{if(!localStorage.getItem('okf-hello')){
  const h=document.getElementById('hello');h.hidden=false;
  /* the canvas hint says the same three gestures the note just said, so it
