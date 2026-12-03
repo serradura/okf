@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Builds the graph page's script for lib/okf/render/graph/template.html.erb. Not part of the gem; `bundle exec rake web:build` runs it.",
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "test": "node --test 'test/*.test.js'"
   },
   "devDependencies": {
     "vite": "7.3.8"

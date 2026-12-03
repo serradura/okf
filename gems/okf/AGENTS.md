@@ -73,6 +73,7 @@ bundle exec rake skill:sync        # regenerate the generated skill copies + ver
 bundle exec rake web:setup         # install the page's build toolchain (node, from web/package-lock.json)
 bundle exec rake web:build         # rebuild the graph page's template from web/src — edit there, never the template
 bundle exec rake web:verify        # the template is what web/src builds — needs no node
+bundle exec rake web:test          # the page's pure logic (web/src/js/lib) under node:test
 ruby -Ilib exe/okf <cmd> <dir>     # the CLI from the checkout, no install
 ```
 

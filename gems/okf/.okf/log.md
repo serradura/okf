@@ -21,6 +21,11 @@
 
 ## 2026-12-03
 
+* **Change**: the graph page's pure helpers have
+  [unit tests under node](design/browser-tests.md) (`web/test`,
+  `rake web:test`). Each case was mutation-checked. No browser spec was
+  removed. Mutating a call site rather than a rule is caught only by the
+  browser suite, so none of the specs is redundant.
 * **Change**: the graph page's script is
   [ES modules around one core](structure/the-server.md). `payload.js`, the
   leaves that only declare, and the tail are modules with explicit imports.

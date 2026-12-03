@@ -44,8 +44,8 @@ The script is ES modules around one **core**:
   `payload.js` (the boot values and the indexes derived from them), the pure
   helpers under `lib/` (`html`, `dirs`, `status`), Cytoscape's style, Mermaid,
   the §8 map payload, and after the core, deep links, first visit and the hello.
-  `lib/` holds no DOM and no page state at its top level, so a test imports it
-  under node.
+  `lib/` holds no DOM and no page state at its top level, so `web/test`
+  imports it under node (`rake web:test`).
 * **The core** is the parts that still share one scope, joined into one module
   in the order they run. They read each other's names, and some reassign them:
   `concept-preview.js` wraps six functions from other parts by reassigning
