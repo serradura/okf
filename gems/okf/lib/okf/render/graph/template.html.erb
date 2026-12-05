@@ -1,4 +1,4 @@
-<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:4cfd41b5900bcd6930d9ea4143856da8a06c9552b75c02c0fa1c6e65e010be6d script:14c6b224a8c4ac34711dc8560ab3463fcc200f9fcefe09834bec154a47e82558 %><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:64cc2e0c1e95cc99ea4c80007f4ee6d524d56cf76bf934352e73dc2b679392c0 script:2dcecf61788d4b3b7f10066ec5bdfb93230d27faca130611ec00d812ad1ae54f %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -1199,25 +1199,25 @@
    Modules, which import what they use and export what others read:
      payload + derived indexes     lib/html · lib/dirs · lib/status (pure)
      Cytoscape (style)             Mermaid (lazy)
-     §8 map payload
+     §8 map payload                §9 log payload
+     inspector
 
    The core, one module of parts that still share one scope (core.js says
    why, and holds its imports):
      the first layout              fullscreen diagram viewer
-     inspector                     drag-resize splitters
-     §5 trust                      graph filters
-     layout                        cluster by directory
-     file-tree mode                the authored layer
-     the link layer                fit to screen
-     view switching                full-text search
-     catalog                       files
-     tags                          stats
-     theme / fullscreen            §9 log payload
+     drag-resize splitters         §5 trust
+     graph filters                 layout
+     cluster by directory          file-tree mode
+     the authored layer            the link layer
+     fit to screen                 view switching
+     full-text search              catalog
+     files                         tags
+     stats                         theme / fullscreen
      command palette               the search bridge
-     bundles slide-over            concept preview (touch)
-     mobile drawer + sheet         keyboard
+     bundles slide-over
 
-   Modules after the core: deep links · first visit · a small hello
+   Modules after the core: concept preview (touch) · mobile drawer + sheet ·
+   keyboard · deep links · first visit · a small hello
 
    ── What actually couples these ──────────────────────────────────────────
    The sections are tidy lexically and entangled at runtime, which is why a

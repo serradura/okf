@@ -5,25 +5,25 @@
    Modules, which import what they use and export what others read:
      payload + derived indexes     lib/html · lib/dirs · lib/status (pure)
      Cytoscape (style)             Mermaid (lazy)
-     §8 map payload
+     §8 map payload                §9 log payload
+     inspector
 
    The core, one module of parts that still share one scope (core.js says
    why, and holds its imports):
      the first layout              fullscreen diagram viewer
-     inspector                     drag-resize splitters
-     §5 trust                      graph filters
-     layout                        cluster by directory
-     file-tree mode                the authored layer
-     the link layer                fit to screen
-     view switching                full-text search
-     catalog                       files
-     tags                          stats
-     theme / fullscreen            §9 log payload
+     drag-resize splitters         §5 trust
+     graph filters                 layout
+     cluster by directory          file-tree mode
+     the authored layer            the link layer
+     fit to screen                 view switching
+     full-text search              catalog
+     files                         tags
+     stats                         theme / fullscreen
      command palette               the search bridge
-     bundles slide-over            concept preview (touch)
-     mobile drawer + sheet         keyboard
+     bundles slide-over
 
-   Modules after the core: deep links · first visit · a small hello
+   Modules after the core: concept preview (touch) · mobile drawer + sheet ·
+   keyboard · deep links · first visit · a small hello
 
    ── What actually couples these ──────────────────────────────────────────
    The sections are tidy lexically and entangled at runtime, which is why a
