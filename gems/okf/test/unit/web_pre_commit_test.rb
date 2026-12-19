@@ -57,6 +57,20 @@ class OKF::WebPreCommitTest < OKF::TestCase
     assert_hook(false, /untracked files/)
   end
 
+  # The build digests every file under web/src but a dotfile, ignored or not,
+  # and CI's checkout has none of the ignored ones: an editor's backup there
+  # would pass here and fail the drift test in CI.
+  test "a file git ignores under web/src is refused, and a dotfile there is not" do
+    put(".git/info/exclude", "*~\n.DS_Store\n")
+    stage(PART, "b\n")
+    put("gems/okf/web/src/js/a.js~", "a\n")
+    assert_hook(false, /ignored files/)
+
+    FileUtils.rm(File.join(@repo, "gems/okf/web/src/js/a.js~"))
+    put("gems/okf/web/src/js/.DS_Store", "x")
+    assert_hook(false, /node is not on PATH/)
+  end
+
   test "a build or node test that fails refuses the commit" do
     stand_in("node", "exit 0")
     stand_in("bundle", "exit 1")

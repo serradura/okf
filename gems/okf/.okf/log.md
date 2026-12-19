@@ -15,7 +15,8 @@
   build writes the jsDelivr URL and the digest of the file the installed
   package publishes, so no version or digest is written by hand, and `npm
   audit` and Dependabot see every library the page loads. Dependabot proposes
-  their minor and patch releases in one pull request a month
+  their minor and patch releases in one pull request a month, MiniSearch's
+  aside, which moves with minifts
   ([the template's gates](design/template-gates.md)). The suite checks
   each URL's version against the manifest and refuses a path that climbs out of
   its package, and `rake web:test` recomputes each

@@ -57,8 +57,8 @@ it without either.
 
 Each Dependabot pull request costs that checkout, a rebuild and a browser run,
 so `.github/dependabot.yml` asks at most once a month, with one group holding
-every package and minor and patch releases only. Replayed against the npm
-releases of the year to 2026-12-19, the first configuration (weekly, one pull
+every package but MiniSearch, minor and patch releases only. Replayed against
+the npm releases of the year to 2026-12-19, the first configuration (weekly, one pull
 request per package and one for the Cytoscape family, majors included) would
 have opened or renewed 72 pull requests, 1.4 a week: 27 for marked, 27 for
 Vite, 11 for the Cytoscape family and 7 for Mermaid. The monthly group would
@@ -70,3 +70,10 @@ them, and Vite's next one reprints every line of the script
 ([the server](../structure/the-server.md)). A fix to one of them usually ships
 only in a later major, so for those four it is the alert, not a pull request,
 that says an upgrade is due ([trust boundary](server-trust-boundary.md)).
+
+MiniSearch is left out altogether. The page and the CLI's index engine rank
+alike only while they run one build, the one minifts ports
+([runtime dependencies](runtime-dependencies.md)), and the suite holds the page
+to it. So a pull request for MiniSearch alone could never merge, and in the
+group it would hold back every bump that can: it moves by hand, with the Ruby
+side. It had no release in the year measured, so the counts above stand.

@@ -14,8 +14,10 @@ module WebSources
   # The stamp records the URL and digest of each script the markup loads
   # (#record), because those are the only bytes of the shell that cannot be
   # rebuilt without node_modules. WebSources.problems fills the markup from
-  # that record (#recorded), so a digest edited in place reads as a markup
-  # difference.
+  # that record (#recorded), so a digest edited in the markup alone reads as a
+  # markup difference. One edited in the record too is the template's word for
+  # itself, as the script's digest is: the suite checks each version and path
+  # against web/package.json, and only `rake web:test` checks a digest.
   #
   # Like build.rb, this loads in the suite and holds to the gem's 2.4 floor.
   module CDN
