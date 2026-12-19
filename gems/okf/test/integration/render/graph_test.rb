@@ -671,18 +671,17 @@ class OKF::Render::GraphTest < OKF::TestCase
       assert_includes tag, 'crossorigin="anonymous"', "missing crossorigin on #{tag}"
     end
 
-    lazy_calls = html.scan(/loadScript\('([^']+)'(?:,\s*'([^']+)')?\)/)
-    refute_empty lazy_calls
-    lazy_calls.each do |url, integrity|
-      assert_match(%r{\Ahttps://cdn\.jsdelivr\.net/npm/.+@\d+\.\d+\.\d+/}, url, "unpinned lazy script: #{url}")
-      assert_match(/\Asha384-[A-Za-z0-9+\/=]+\z/, integrity.to_s, "missing SRI on lazy script: #{url}")
+    # Every CDN URL the page names, however it is loaded: a <script> tag, a
+    # loadScript call, a layout's source list. Matching only the shapes in use
+    # today would let the next loader, written another way, ship without SRI.
+    cdn = html.to_enum(:scan, %r{https://cdn\.jsdelivr\.net/[^'"\s]+}).map do
+      match = Regexp.last_match
+      [ match[0], match.post_match[0, 24] ]
     end
-
-    layout_srcs = html.scan(/\['(https:\/\/[^']+)'\s*,\s*'([^']*)'\]/)
-    refute_empty layout_srcs
-    layout_srcs.each do |url, integrity|
-      assert_match(%r{\Ahttps://cdn\.jsdelivr\.net/npm/.+@\d+\.\d+\.\d+/}, url, "unpinned layout script: #{url}")
-      assert_match(/\Asha384-[A-Za-z0-9+\/=]+\z/, integrity, "missing SRI on layout script: #{url}")
+    refute_empty cdn
+    cdn.each do |url, after|
+      assert_match(%r{\Ahttps://cdn\.jsdelivr\.net/npm/.+@\d+\.\d+\.\d+/}, url, "unpinned CDN script: #{url}")
+      assert_match(/\A['"](?: integrity="|\s*,\s*')sha384-/, after, "no SRI digest next to #{url}")
     end
 
     meta_csp = html[/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/, 1]
