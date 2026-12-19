@@ -153,7 +153,9 @@ without a JavaScript toolchain:
 * a part is not listed, or breaks either rule above.
 
 `rake web:test` recomputes each CDN digest from `node_modules`, and fails
-without it.
+without it. An optional pre-commit hook runs the build and `web:test` before a
+commit that touches `web/` exists; how it and the drift test divide the work is
+[the template's gates](../design/template-gates.md).
 
 `rake build` depends on `web:verify`, so a drifted template cannot be released.
 `<%` in the script is written `<%%`, ERB's literal, and a built script that

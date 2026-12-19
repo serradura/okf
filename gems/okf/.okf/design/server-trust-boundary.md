@@ -172,8 +172,9 @@ pin: the dagre and cola adapters were two such files until the build refused
 them. The suite takes every jsDelivr URL in the page, however it is loaded, and
 refuses one without an exact version and a digest beside it, or at a version the
 manifest does not pin, and it holds DOMPurify at 3.5.0 or above. `rake web:test`
-recomputes each digest from `node_modules`; CI has no node, so there only the
-versions are checked. That the CDN serves the package's own bytes only a browser
+recomputes each digest from `node_modules`, and the optional pre-commit hook
+runs it ([the template's gates](template-gates.md)); CI has no node, so there
+only the versions are checked. That the CDN serves the package's own bytes only a browser
 checks, so only the browser suite does. And a library a script carries inside
 its own file, as Mermaid's carries a DOMPurify, is a copy no pin and no audit
 reaches.

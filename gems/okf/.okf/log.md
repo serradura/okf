@@ -2,6 +2,13 @@
 
 ## 2026-12-19
 
+* **Addition**: an optional pre-commit hook, `web/hooks/pre-commit`, turned on per
+  clone with `git config core.hooksPath gems/okf/web/hooks`. When a commit
+  touches `web/` or the template, it rebuilds the template, runs `rake
+  web:test` and refuses the commit unless the rebuilt template is the one
+  staged. It refuses too when it cannot check. It complements the drift test,
+  which stays the gate every commit meets
+  ([the template's gates](design/template-gates.md)).
 * **Change**: `web/package.json` is the manifest of the page's CDN scripts
   ([the server](structure/the-server.md)). Each of its `dependencies` is one
   script at one exact version. A part names the package and the file, and the

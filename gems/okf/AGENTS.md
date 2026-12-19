@@ -77,6 +77,19 @@ bundle exec rake web:test          # the page's pure logic under node:test, and 
 ruby -Ilib exe/okf <cmd> <dir>     # the CLI from the checkout, no install
 ```
 
+An optional pre-commit hook rebuilds the template and runs `web:test` whenever a
+commit touches `web/` or the template, and refuses the commit if the rebuilt
+template is not staged, or if it cannot check (no node). Turn it on once per
+clone, from the repo root:
+
+```bash
+git config core.hooksPath gems/okf/web/hooks
+```
+
+That replaces `.git/hooks` for the clone. It complements the suite's drift
+test, which still runs in CI —
+[`.okf/design/template-gates.md`](.okf/design/template-gates.md).
+
 The 2.4 floor, from the repo root because it copies the whole tree:
 
 ```bash
