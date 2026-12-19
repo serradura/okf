@@ -27,8 +27,9 @@ module OKF
     # NOTE (trust boundary): the page loads Cytoscape + marked from a CDN, so it
     # needs network for those libraries even in render mode. Fetched/embedded
     # markdown is sanitized client-side (DOMPurify.sanitize(marked.parse(...)))
-    # and all inline-<script> data — including any embedded body — is
-    # </script>-escaped by #json_for_script (stdlib ERB does not auto-escape).
+    # and every value the script reads — including any embedded body — rides in
+    # one JSON element (#boot_json), </script>-escaped by #json_for_script
+    # (stdlib ERB does not auto-escape).
     # Still, only serve bundles you trust.
     class Graph
       TEMPLATE = File.expand_path("graph/template.html.erb", __dir__)
@@ -122,12 +123,6 @@ module OKF
         html_escape(graph_name)
       end
 
-      # The bundle's own name, for the client: what the header already shows, so
-      # the page can label the root with it instead of `(root)` or `/`.
-      def name_json
-        json_for_script(graph_name)
-      end
-
       def og_title
         html_escape("OKF · #{graph_name}")
       end
@@ -142,64 +137,45 @@ module OKF
         %( <a class="src" href="#{html_escape(@link)}" target="_blank" rel="noopener">source ↗</a>)
       end
 
-      def nodes_json
-        json_for_script(@graph.nodes)
-      end
-
-      def edges_json
-        json_for_script(@graph.edges)
-      end
-
-      # Index-aligned with EDGES: `EDGE_CUT[i]` is the cut `EDGES[i]` survives.
-      # An array of small integers rather than a keyed map, because keying it by
-      # "source target" would cost more bytes than the edge list it annotates.
-      def edge_cuts_json
-        json_for_script(@cuts)
-      end
-
-      # Whether the page opens in the Map view — every concept, boxed by the
-      # directory it lives in, with the cross-links undrawn until one is
-      # selected. A boot state rather than a different page: the toggle is the
-      # same one the reader can press, so `--map` only decides where they start.
-      def map_json
-        json_for_script(@map ? true : false)
-      end
-
-      # { type => [id, …] } — the client builds an id→type map for node colour.
-      def types_json
-        json_for_script(@graph.type_index)
-      end
-
-      # { tag => [id, …] } — the client derives a node's tags and offers filters.
-      def tags_json
-        json_for_script(@graph.tag_index)
-      end
-
-      # The render-mode payload, or the literal `null` in server mode — both from
-      # the same </script>-escaping helper, so injection stays uniform and safe.
-      def embed_json
-        json_for_script(@embed)
-      end
-
-      # The hub switcher's data: the other bundles (empty when standalone/static),
-      # this bundle's slug, and the hub root — all </script>-escaped like the rest.
-      def siblings_json
-        json_for_script(@siblings || [])
-      end
-
-      def self_slug_json
-        json_for_script(@self_slug)
-      end
-
-      def hub_path_json
-        json_for_script(@hub_path)
-      end
-
-      # The hub's cross-bundle /search, mount-relative — null everywhere else, and
-      # that null is the gate: a standalone server and a static file have no set
-      # of bundles to search, so the palette never offers concepts there.
-      def search_endpoint_json
-        json_for_script(@search_endpoint)
+      # Every server-side value the script reads, as one </script>-escaped JSON
+      # object in a `type="application/json"` element. The page parses it once
+      # (web/src/js/payload.js) into the constants it has always read. Nothing
+      # in the script is interpolated, so a value reaches it only through
+      # json_for_script, whether it came from the bundle or from a library
+      # caller: a layout or an endpoint is escaped like a title.
+      #
+      # * nodes/edges, types/tags: the minimal graph, and the { name => [id, …] }
+      #   indexes the client colours and filters by.
+      # * edgeCut: index-aligned with edges, `edgeCut[i]` is the cut `edges[i]`
+      #   survives. An array of small integers, because a map keyed by
+      #   "source target" would cost more bytes than the edge list it annotates.
+      # * bundle: the name the header shows, so the page labels the root with it
+      #   instead of `(root)` or `/`.
+      # * embed: the render-mode payload, or null in server mode.
+      # * siblings/selfSlug/hubPath: the hub's switcher. Empty or null when
+      #   standalone or static, so the switcher never appears there.
+      # * searchEndpoint: the hub's cross-bundle /search, mount-relative. The
+      #   null is the gate: with no set of bundles, the palette offers no concepts.
+      # * manageRoot: the hub root, mount-relative, where the Bundles panel reads
+      #   /bundles and posts /registry/<verb>. Null without a registry behind
+      #   the page, and that null hides the panel.
+      # * manageToken: this boot's CSRF token, only where a write could be
+      #   honoured; a read-only hub bakes null, so the page holds no credential
+      #   it may not use. It is no wider than the /b/ manager, which any script
+      #   on this origin could already read, so leaving it out where it is
+      #   useless is tidiness, not a boundary.
+      # * layout/map: where the page starts. `--map` opens the Map view with the
+      #   same toggle the reader can press; it decides where they start, not
+      #   which page they get.
+      def boot_json
+        json_for_script(
+          nodes: @graph.nodes, edges: @graph.edges, types: @graph.type_index, tags: @graph.tag_index,
+          edgeCut: @cuts, bundle: graph_name, embed: @embed,
+          nodeEndpoint: @node_endpoint, metaEndpoint: @meta_endpoint,
+          siblings: @siblings || [], selfSlug: @self_slug, hubPath: @hub_path, searchEndpoint: @search_endpoint,
+          manageRoot: @manage_root, manageToken: @manage_token,
+          layout: @layout, map: @map ? true : false, minSize: MIN_SIZE, maxSize: MAX_SIZE
+        )
       end
 
       # Behind a hub the mark is a link back to the bundle list — "../" reaches
@@ -215,23 +191,6 @@ module OKF
 
       def rail_brand_close
         @manage_root ? "</a>" : "</span>"
-      end
-
-      # The hub root, mount-relative — where the Bundles panel reads /bundles and
-      # posts /registry/<verb>. Null everywhere else, and that null is the gate:
-      # a standalone server and a static file have no registry behind them, so
-      # the panel never appears there.
-      def manage_root_json
-        json_for_script(@manage_root)
-      end
-
-      # This boot's CSRF token, and only where a write could be honoured — a
-      # read-only hub bakes null, so the page holds no credential it may not use.
-      # It is no wider than the /b/ manager, which any script on this origin
-      # could already read; keeping it out of the page where it is useless is
-      # tidiness, not a boundary.
-      def manage_token_json
-        json_for_script(@manage_token)
       end
 
       # JSON-encode for safe embedding in an inline <script>: escaping every `<` to

@@ -1,7 +1,7 @@
 ---
 type: Constraint
 title: Three runtime dependencies, each challenged
-description: The gem depends on rack, webrick and minifts only — no ActiveSupport, no build step, no JavaScript toolchain, and no native extension.
+description: The gem depends on rack, webrick and minifts only — no ActiveSupport, no build step at install, no JavaScript toolchain at install or render, and no native extension.
 resource: gems/okf/okf.gemspec
 tags: [rack, portability]
 generated:
@@ -67,9 +67,12 @@ precisely so it is not needed:
 
 Together with the [Ruby 2.4 floor](ruby-floor.md), a three-dependency footprint —
 none of them native, none of them dragging a tree — is what lets the gem run on
-the interpreter an OS already ships: no build step, no bundler for the
-[served page](server-trust-boundary.md), no JavaScript toolchain. Leanness is a
-feature of this gem, not an accident.
+the interpreter an OS already ships: no build step at install, no bundler for
+the [served page](server-trust-boundary.md), no JavaScript toolchain at install
+or at render. The page's script is bundled by Vite in a checkout, a dev-only
+toolchain under `web/` that the gem does not ship, and the template it is
+inlined into is what installs. Leanness is a feature of this gem, not an
+accident.
 
 # A packaging note
 

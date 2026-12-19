@@ -1,0 +1,63 @@
+ /* ── files ── */
+ .files-grid{display:grid;grid-template-columns:var(--ftree-w,320px) 1fr;height:100%;min-height:0}
+ /* min-width:0 — the file rows' nowrap descriptions would otherwise set the
+    pane's min-content width and blow the 1fr column past a phone viewport
+    (the fixed desktop column never hits this) */
+ .ftree{position:relative;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--panel)}
+ /* drag handle on the file list's right edge (double-click resets the width) */
+ #ftree-resizer{position:absolute;right:-4px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:4;touch-action:none}
+ #ftree-resizer::after{content:"";position:absolute;right:3px;top:0;bottom:0;width:2px;background:var(--accent);opacity:0;transition:opacity .15s}
+ #ftree-resizer:hover::after,#ftree-resizer.dragging::after{opacity:.7}
+ .ftree-list{overflow:auto;flex:1;padding:8px}
+ /* --d is the row's depth in the tree, set inline by the renderer; the Indexes
+    tab sets none and falls back to 0, which is the flat list it wants. */
+ .ffolder{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:none;cursor:pointer;font-family:inherit;
+  font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;
+  padding:12px 8px 5px calc(8px + var(--d,0)*13px)}
+ .ffolder:hover{color:var(--muted)}
+ /* the root row carries the bundle's name rather than a path segment, so it is
+    set as a name: no uppercasing, and truncated instead of wrapping */
+ .ffolder.root{text-transform:none;letter-spacing:0;font-size:12px;color:var(--muted)}
+ .ffolder.root span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ .ffolder .chev{width:11px;height:11px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+ .ffolder.closed .chev{transform:rotate(-90deg)}
+ .file.res .fn{color:var(--muted)}
+ .file .fn .ricon{width:12px;height:12px;flex:none;stroke:var(--faint);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+ .ftabs{display:flex;gap:6px;padding:9px 10px;border-bottom:1px solid var(--line);flex:none;align-items:center}
+ .ftree-name{font-size:12.5px;font-weight:600;color:var(--ink);padding-left:2px}
+ /* the filter that replaced the Indexes tab: pressed, it narrows the same tree
+    to the authored layer instead of swapping in a second, flat one */
+ #ftree-ixonly{height:28px;gap:5px;font-size:12px;color:var(--muted)}
+ #ftree-ixonly svg{width:13px;height:13px}
+ #ftree-ixonly[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink);border-color:transparent}
+ /* mobile-only: collapses the stacked file list down to this tab bar */
+ #ftree-min{display:none;width:28px;height:28px;flex:none;margin-left:auto}
+ #ftree-min svg{transition:transform .15s}
+ .files-grid.tree-min #ftree-min svg{transform:rotate(180deg)}
+ #ftree-foldall{width:28px;height:28px;flex:none}
+ #ftree-foldall svg{transition:transform .15s}
+ #ftree-foldall.all-closed svg{transform:rotate(180deg)}
+ .file .fn .badge-res{margin-left:auto;flex:none;font-size:9.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--faint);background:var(--line-2);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+ /* The name needs an element of its own: as a bare text node it was an
+    anonymous flex item, whose automatic minimum size is the full width of the
+    text — so a long path refused to shrink and drove the badge past the right
+    edge instead. overflow:hidden takes that minimum to zero, which is what lets
+    the name give way and the badge stay put. */
+ .file .fn .rn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .file{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;cursor:pointer;font-family:inherit;color:var(--ink);
+  padding:7px 9px 7px calc(8px + var(--d,0)*13px)}
+ .file:hover{background:var(--panel-2)} .file.sel{background:var(--accent-soft)}
+ .file .fn{font-size:13px;font-weight:500;display:flex;align-items:center;gap:7px}
+ .file .fn .dot{width:7px;height:7px;border-radius:50%;flex:none}
+ .file .fd{font-size:11.5px;color:var(--faint);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .fpreview{min-width:0;overflow:auto;display:flex;flex-direction:column}
+ .fp-head{display:flex;align-items:center;gap:10px;padding:14px 22px;border-bottom:1px solid var(--line);flex:none}
+ /* `display:flex` outranks the UA sheet's `[hidden]{display:none}`, so the head
+    stayed on screen with nothing in it — an empty badge and a graph button
+    pointing nowhere — every time the reader had no file open. */
+ .fp-head[hidden]{display:none}
+ .fp-head .title{margin:0;font-size:16px}
+ .fp-body{padding:20px 28px;overflow:auto;flex:1}
+ .fp-body .body{border-top:0;padding-top:0;margin-top:0}
+

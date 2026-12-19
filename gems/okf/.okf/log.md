@@ -19,8 +19,100 @@
   body names from another host no longer shows. Its two limits, `'unsafe-inline'`
   and all of jsDelivr allowed, are named there.
 
+* **Change**: the gem pins the node its toolchains run on, in a `mise.toml`
+  that does not ship ([packaging](design/packaging.md)): node 26, the latest
+  LTS line. `web/package.json` declares Vite's own floor in `engines`, for a
+  machine without mise ([the server](structure/the-server.md)). The script
+  built on node 26 is byte-identical to the one built on 25: the `script`
+  digest did not move, and only the `sources` digest did, because
+  `package.json` is one of its inputs.
+
+## 2026-12-03
+
+* **Change**: the inspector is a module the core imports, so it runs before the
+  core rather than third inside it ([the server](structure/the-server.md)).
+  That is the one extraction that changed the page's execution order. What
+  it does at its top level touches nothing the two parts it moved past read,
+  and the browser suite is green on it. The core is now the parts that still
+  read each other's names, almost all in one cycle.
+* **Change**: the touch card is a module that runs after the core, just
+  before the mobile chrome, which is where it already ran
+  ([the server](structure/the-server.md)). It registers as the inspector's
+  stand-in through an import rather than by reassigning names in the core.
+* **Change**: the mobile chrome is a module that runs after the core, just
+  before the keyboard, which is where it already ran
+  ([the server](structure/the-server.md)). It imports the four names it
+  reads, `unfoldRoot` among them.
+* **Change**: the keyboard is a module that runs after the core, where it
+  already ran last ([the server](structure/the-server.md)). The touch card's
+  Esc listener has to be registered before it, or Esc over the shortcut sheet
+  closes the card too. A probe that swapped the two showed exactly that, and no
+  browser spec covers it. So the card reads the sheet and the switcher from the
+  DOM instead of importing them from the keyboard.
+* **Change**: the §9 log payload is a module of its own, imported by the core
+  rather than joined into it ([the server](structure/the-server.md)). It only
+  declares, so running before the core instead of inside it changes nothing.
+* **Change**: the touch card no longer reassigns six of the page's functions.
+  It registers as the inspector's stand-in (`setStandIn`), and `select`,
+  `centerOn`, `showDir`, `showLog`, `openPanel` and `setSide` each hand their
+  call to it while it is active ([the server](structure/the-server.md)). Its
+  band-pan bumps the camera counter through `countCenter()`. One path changes:
+  a markdown link in an inspector left open across a resize to a phone width
+  now opens the card, as the panel's other links already did. Mutating each
+  door and running the browser suite showed that `centerOn`'s band aim is pinned
+  by no spec, and that `openPanel`'s check is now only a backstop. The other
+  doors each turned a card spec red.
+* **Change**: `log-payload.js` is the only part of the graph page's script that
+  writes `LOGS`. The three doors that show a log (the inspector, the Files
+  view, the touch card) used to clear it themselves before reading. They now
+  call `freshLogs()` ([the server](structure/the-server.md)), one step toward
+  taking the part out of the core.
+* **Change**: `files.js` is the only part that writes `foldedByRoot`. The
+  mobile list's toggle used to clear it and reopen the root itself. It now
+  calls `unfoldRoot()`, and the render test pins both the hook and the call.
+* **Change**: the graph page's pure helpers have
+  [unit tests under node](design/browser-tests.md) (`web/test`,
+  `rake web:test`). Each case was mutation-checked. No browser spec was
+  removed. Mutating a call site rather than a rule is caught only by the
+  browser suite, so none of the specs is redundant.
+* **Change**: the graph page's script is
+  [ES modules around one core](structure/the-server.md). `payload.js`, the
+  leaves that only declare, and the tail are modules with explicit imports.
+  Pure helpers moved to `web/src/js/lib/` (`esc`, the directory functions, the
+  §5 status and trust rules). The parts that reassign each other's names stay
+  joined in the core, and `core.js` holds its imports. The build refuses a name
+  used without its import, and a top-level name declared twice. Rollup would
+  have renamed one, and the browser suite reads globals by name.
+* **Change**: the graph page's script is
+  [bundled by Vite](structure/the-server.md) from `web/src/js`, and the html
+  and css parts go around it. Vite is pinned at 7 because its Rollup keeps the
+  parts' text and comments; 8's Rolldown reprints every line. The template
+  stamps digests of the script's sources and of the script itself, so
+  `web:verify` and the suite still catch drift with no node installed.
+  `rake web:setup` installs the toolchain from a committed lockfile, and `web/`
+  still does not ship ([packaging](design/packaging.md),
+  [runtime dependencies](design/runtime-dependencies.md)).
+
 ## 2026-12-02
 
+* **Change**: the graph page boots from one JSON element. Every server-side
+  value the script reads is written by `boot_json` into
+  `<script type="application/json" id="okf-boot">`, so the JS parts carry no
+  ERB and each parses on its own ([the server](structure/the-server.md)). The
+  initial layout and the two endpoints had been written raw into the script, so
+  a host mounting the Rack app could break out through either. They now take
+  the same escape as a title
+  ([server trust boundary](design/server-trust-boundary.md)). A test also
+  refuses a part that says `</script` or `</style`, after a comment did exactly
+  that during this change. Tests read boot state through `page_boot`
+  ([the harness](testing/the-harness.md)).
+* **Change**: the graph page's template is
+  [built from per-section parts](structure/the-server.md) under `web/src`,
+  joined in the order `web/build.rb` lists by `rake web:build`. It was cut at
+  the banners it already carried, so the rendered page is byte-identical, and
+  a test fails when the template and its parts disagree. `web/` does not ship
+  ([packaging](design/packaging.md)), and nothing is built at install or render
+  time ([runtime dependencies](design/runtime-dependencies.md)).
 * **Fix**: the [references inventory](capabilities/read-views.md) has one
   meaning of "in the bundle" — the path exists and its resolved location stays
   inside the root — for what it lists and what it calls missing; the

@@ -1,0 +1,21 @@
+ /* ── main column ── */
+ #main{grid-column:2;display:flex;flex-direction:column;min-width:0}
+ #topbar{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+ /* on desktop the tools wrapper is layout-invisible — its children stay direct
+    flex items of the bar; on mobile (below) it becomes the ⚙ drop-down sheet */
+ #bar-tools{display:contents}
+ /* the title may shrink and ellipsize at every width — mid-size viewports
+    (portrait iPad Air/Pro run the desktop layout) must not overflow the bar */
+ .ident{font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;letter-spacing:-.01em;min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .ident .muted{color:var(--muted);font-weight:400;margin-left:9px;font-size:12.5px}
+ .ident .src{color:var(--accent-ink);text-decoration:none;margin-left:8px}
+ .ident .src:hover{text-decoration:underline}
+ /* overflow:hidden is load-bearing, not tidiness: a slide-over parked or
+    *animating* off the right edge widens the document unless something clips
+    it, and #views is the containing block for any panel that belongs to more
+    than one view. #stage has always done this job for the Filters panel, which
+    is exactly why that one never showed the bug. */
+ #views{flex:1;min-height:0;position:relative;background:var(--bg);overflow:hidden}
+ .view{position:absolute;inset:0;display:none;flex-direction:column;min-height:0}
+ .view.active{display:flex}
+

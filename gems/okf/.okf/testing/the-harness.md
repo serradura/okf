@@ -18,6 +18,12 @@ Every test in this gem subclasses `OKF::TestCase`, defined in
   names the behaviour in prose rather than in snake case;
 * block `setup` / `teardown`, which compose rather than requiring `super`.
 
+It also carries `page_boot(html)`, which parses the graph page's boot JSON.
+Every server-side value the page's script reads arrives in that one element,
+so a test pins a boot value — the layout, the embed, an endpoint — by reading
+it there, not by grepping the script for how the page happens to spell a
+constant.
+
 Nothing else is the base class. A test that reaches for `Minitest::Test`
 directly loses both and reads unlike its neighbours, which is the whole reason
 the sugar exists — the three siblings each ported the same class for the same

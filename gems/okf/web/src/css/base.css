@@ -1,0 +1,52 @@
+/* ═══ CSS sections, in file order ═══════════════════════════════════════════
+   Each is opened by a `── name ──` banner; `grep -n '── ' template.html.erb`
+   prints this list with current line numbers, which is the reliable version.
+
+     app shell: rail + main        main column
+     shared controls               section head
+     chips / badges                graph view
+     filters slide-over            inspector content
+     markdown body                 fullscreen diagram viewer
+     bundle switcher (hub)         the ? sheet
+     bundle-count badge (hub)      mobile nav + first-visit note
+     catalog                       files
+     tags                          stats
+     type autocomplete             synthesized-map listing
+     ≤768px compact chrome         ≥769px pane folding
+
+   The last two rebuild the layout at a breakpoint and are checked by
+   test/browser/specs/responsive.spec.js — computed style at a real viewport
+   width, which is the only way that block can be checked at all.
+   ═════════════════════════════════════════════════════════════════════════ */
+ :root{
+  --bg:#ffffff; --panel:#ffffff; --panel-2:#f6f7f8; --canvas:#f4f5f7; --ink:#1f2328; --ink-soft:#333333;
+  --muted:#63697a; --faint:#9298a4; --line:#e6e8eb; --line-2:#eef0f2;
+  /* --edge was #cfd4db, which is 1.38:1 against the canvas — dark mode's
+     equivalent is 1.67:1, so light was always the weaker theme and anything
+     drawn *softer* than a plain edge fell off the cliff there first. #b9c0ca
+     brings it to 1.72:1, level with dark, and the cluster box borders that
+     share the token get the same benefit. */
+  --accent:#e21e1e; --accent-ink:#c81a1a; --accent-soft:#fdecec; --edge:#b9c0ca; --ok:#1a9e5f;
+  --rail:#15171c; --rail-ink:#8b919c; --rail-ink-hi:#dfe2e7;
+  --shadow:0 1px 2px rgba(20,24,33,.05),0 8px 24px rgba(20,24,33,.07);
+ }
+ :root[data-theme=dark]{
+  --bg:#17191e; --panel:#1d2026; --panel-2:#232833; --canvas:#111318; --ink:#eceef1; --ink-soft:#d7dae0;
+  --muted:#9aa0aa; --faint:#6b7178; --line:#2a2e36; --line-2:#232830;
+  --accent:#f5433b; --accent-ink:#ff726b; --accent-soft:#3a1f1e; --edge:#333c49; --ok:#37c07f;
+  --rail:#0d0e11; --rail-ink:#868c98; --rail-ink-hi:#e2e5ea;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.42);
+ }
+ @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#17191e; --panel:#1d2026; --panel-2:#232833; --canvas:#111318; --ink:#eceef1; --ink-soft:#d7dae0;
+  --muted:#9aa0aa; --faint:#6b7178; --line:#2a2e36; --line-2:#232830;
+  --accent:#f5433b; --accent-ink:#ff726b; --accent-soft:#3a1f1e; --edge:#333c49; --ok:#37c07f;
+  --rail:#0d0e11; --rail-ink:#868c98; --rail-ink-hi:#e2e5ea;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.42);
+ }}
+ *{box-sizing:border-box}
+ html,body{margin:0;height:100%}
+ body{background:var(--bg);color:var(--ink);font:14px/1.55 'Poppins',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+ @property --side-w{syntax:'<length>';inherits:true;initial-value:380px}
+ h1,h2,h3,h4{margin:0}
+

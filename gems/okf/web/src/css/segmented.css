@@ -1,0 +1,45 @@
+ /* ── segmented control: one setting, every state on screen ──
+    Three .btn segments sharing one border, so the group reads as a single
+    control rather than three neighbours that happen to touch. `aria-checked`
+    carries the selection instead of `aria-pressed` — these are exclusive, and
+    a radio group is what a reader's screen reader should hear.
+    The segments are narrower than a standalone .btn (30 vs 34) so the whole
+    group lands near a single select's width instead of dwarfing the bar. */
+ .seg{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden}
+ .seg .seg-b{width:32px;height:32px;border:0;border-radius:0;background:transparent}
+ /* Larger than a toolbar icon: these glyphs carry three beads and a span in the
+    space a normal icon uses for one shape, and at 16px the beads sank into the
+    line they sit on — the spine segment read as a bare dash. */
+ .seg .seg-b svg{width:19px;height:19px}
+ .seg .seg-b+.seg-b{border-left:1px solid var(--line)}
+ .seg .seg-b:hover{background:var(--panel-2);border-color:var(--line)}
+ .seg .seg-b[aria-checked=true]{color:var(--accent);background:var(--accent-soft)}
+ /* The focus ring goes on the segment, never on the group: outlining the whole
+    control put an accent border around all three at once, which reads as "this
+    setting is on" and competes with the fill that actually says so. */
+ .seg .seg-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+ .btn.text{width:auto;display:inline-flex;align-items:center;padding:0 12px;gap:7px;font-size:13px;font-weight:500;color:var(--ink)}
+ /* `.btn.text` sets display, which outranks `.btn[hidden]` above at equal
+    specificity — so hiding a text button (e.g. #fp-graph on a log) needs its own
+    [hidden] rule to win, same as .fp-head[hidden] does below. */
+ .btn.text[hidden]{display:none}
+ .btn .fbadge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--accent);
+  color:#fff;font-size:10px;font-weight:600;display:none;place-items:center;line-height:1}
+ .btn.on-filter .fbadge{display:grid}
+ #graph-controls{display:none;align-items:center;gap:9px}
+ #app[data-view=graph] #graph-controls{display:flex}
+ #file-controls{display:none;align-items:center;gap:8px}
+ #app[data-view=files] #file-controls{display:flex}
+ /* the mobile controls toggle — the ≤768px block turns the control groups into
+    a drop-down sheet behind this button, so the topbar never overflows */
+ #btn-controls{display:none;flex:none}
+ #btn-controls[aria-expanded=true]{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+ #search-wrap{display:flex;flex:1}
+ /* Stats is the one view that does not filter, so it hides the box rather than
+    offering a dead one. Mirrors SEARCH_PH in the script — a view listed there
+    shows it — and "index" needs no rule of its own: it is the files view on
+    another tab, and filters as files. */
+ #app[data-view=stats] #search-wrap{visibility:hidden}
+ #btn-theme .sun{display:none} :root[data-theme=dark] #btn-theme .sun{display:block} :root[data-theme=dark] #btn-theme .moon{display:none}
+ #btn-full .compress{display:none} #btn-full[aria-pressed=true] .compress{display:block} #btn-full[aria-pressed=true] .expand{display:none}
+

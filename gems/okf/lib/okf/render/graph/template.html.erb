@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:20b10cbc0c1dbee11f6d2b799c573628deabc0ccc5542e54553b53d6aa0f20ed script:2dcecf61788d4b3b7f10066ec5bdfb93230d27faca130611ec00d812ad1ae54f %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -1190,24 +1190,34 @@
  </p>
 </div>
 
+<script type="application/json" id="okf-boot"><%= boot_json %></script>
 <script>
-/* ═══ JS sections, in file order ════════════════════════════════════════════
+/* ═══ JS sections, in the order they run ═══════════════════════════════════
    Same `── name ──` banners as the CSS above; same grep prints them with live
-   line numbers.
+   line numbers. Each is a file under gems/okf/web/src/js; main.js is the entry.
 
-     payload + derived indexes     Cytoscape (style, instance)
-     Mermaid (lazy)                fullscreen diagram viewer
-     inspector                     drag-resize splitters
+   Modules, which import what they use and export what others read:
+     payload + derived indexes     lib/html · lib/dirs · lib/status (pure)
+     Cytoscape (style)             Mermaid (lazy)
+     §8 map payload                §9 log payload
+     inspector
+
+   The core, one module of parts that still share one scope (core.js says
+   why, and holds its imports):
+     the first layout              fullscreen diagram viewer
+     drag-resize splitters         §5 trust
      graph filters                 layout
      cluster by directory          file-tree mode
-     the authored layer            fit to screen
-     view switching                full-text search
-     catalog                       files
-     tags                          stats
-     theme / fullscreen            §8 map payload · §9 log payload
+     the authored layer            the link layer
+     fit to screen                 view switching
+     full-text search              catalog
+     files                         tags
+     stats                         theme / fullscreen
      command palette               the search bridge
-     concept preview (touch)       mobile drawer + sheet
-     keyboard                      deep links · first visit
+     bundles slide-over
+
+   Modules after the core: concept preview (touch) · mobile drawer + sheet ·
+   keyboard · deep links · first visit · a small hello
 
    ── What actually couples these ──────────────────────────────────────────
    The sections are tidy lexically and entangled at runtime, which is why a
@@ -1235,34 +1245,42 @@
    test:browser`. Run it before and after editing this file; it drives the
    real page in Chromium and fails on any error the page throws.
    ═════════════════════════════════════════════════════════════════════════ */
-const NODES=<%= nodes_json %>, EDGES=<%= edges_json %>, TYPES=<%= types_json %>, TAGS=<%= tags_json %>;
+/* Every server-side value arrives in one JSON element, written and escaped
+   against a closing script tag by OKF::Render::Graph#boot_json; each constant
+   below is one of its keys. Nothing in the script is interpolated, so a value
+   can reach it only through this parse. */
+const BOOT=JSON.parse(document.getElementById('okf-boot').textContent);
+const NODES=BOOT.nodes, EDGES=BOOT.edges, TYPES=BOOT.types, TAGS=BOOT.tags;
 /* Index-aligned with EDGES: the cut each link survives (OKF::Bundle::Skeleton).
    Read once, at boot, to lay the graph out on its strongest links first — which
    is earlier than any fetch could answer, and the whole reason it is inlined
    rather than served from /skeleton with the arcs. */
-const EDGE_CUT=<%= edge_cuts_json %>;
-const NODE_ENDPOINT=<%= @node_endpoint.to_json %>, META_ENDPOINT=<%= @meta_endpoint.to_json %>;
-const BUNDLE=<%= name_json %>;
+const EDGE_CUT=BOOT.edgeCut;
+const NODE_ENDPOINT=BOOT.nodeEndpoint, META_ENDPOINT=BOOT.metaEndpoint;
+const BUNDLE=BOOT.bundle;
+/* Where the page starts: the layout `--layout` named, and whether `--map` asked
+   for the Map view. Boot states, not modes — the reader can change both. */
+const LAYOUT=BOOT.layout, OPEN_IN_MAP=BOOT.map;
 const CATALOG_ENDPOINT="catalog",INDEX_ENDPOINT="index",LOG_ENDPOINT="log";
 /* The hub's bundle switcher (⌘/Ctrl-K). SIBLINGS is empty for a standalone
    server and for `okf render`, so a single bundle or a static file offers none. */
-const SIBLINGS=<%= siblings_json %>, SELF_SLUG=<%= self_slug_json %>, HUB_PATH=<%= hub_path_json %>;
+const SIBLINGS=BOOT.siblings, SELF_SLUG=BOOT.selfSlug, HUB_PATH=BOOT.hubPath;
 /* The hub's cross-bundle search, mount-relative — null for a standalone server
    and for `okf render`, where there is no set of bundles to search. */
-const SEARCH_ENDPOINT=<%= search_endpoint_json %>;
+const SEARCH_ENDPOINT=BOOT.searchEndpoint;
 /* The hub root, mount-relative — where the Bundles panel reads /bundles and
    posts /registry/<verb>. Null for a standalone server and for `okf render`,
    and that null is the gate: neither has a registry behind it, so neither ever
    shows the ⚙. MANAGE_TOKEN is null wherever a write would be refused anyway
    (a read-only bind, an ephemeral set), so the page holds no credential it
    cannot use — and the panel reads that null to explain itself. */
-const MANAGE_ROOT=<%= manage_root_json %>, MANAGE_TOKEN=<%= manage_token_json %>;
+const MANAGE_ROOT=BOOT.manageRoot, MANAGE_TOKEN=BOOT.manageToken;
 /* null when served live (`okf server`) — the getters below fetch the endpoints
    above. `okf render` injects a payload {catalog,index,logs,bodies,sources}, and every
    getter resolves from it instead (the /node/meta trust line composed from the
    catalog row), so one file needs no server and the endpoint consts above go inert. */
-const EMBED=<%= embed_json %>;
-/* Full-text search state (MiniSearch, lazy — built on first search). One ranked
+const EMBED=BOOT.embed;
+/* Full-text search fields (MiniSearch, lazy; its state is full-text-search.js). One ranked
    index behind the search box for the graph, catalog and files views. It indexes
    title/id/type/tags/description in every mode, plus each concept body and its
    source text wherever the page already holds them: `okf render` bakes both in,
@@ -1274,9 +1292,8 @@ const EMBED=<%= embed_json %>;
    (see .okf/capabilities/search.md). Same 7.2.0 build and config as the Ruby
    port, so a Ruby-built index and this one rank identically. */
 const FT_FIELDS=['title','id','type','tags','description'].concat(EMBED?['body','sources']:[]);
-let _MiniSearch=null,ftIndex=null,ftBuilding=null;
 const descOf={};
-const MIN=<%= OKF::Render::Graph::MIN_SIZE %>, MAX=<%= OKF::Render::Graph::MAX_SIZE %>;
+const MIN=BOOT.minSize, MAX=BOOT.maxSize;
 const PALETTE=["#6E56CF","#D97757","#22C55E","#3B82F6","#EAB308","#EC4899","#14B8A6","#F97316","#A855F7","#0EA5E9","#84CC16","#EF4444","#64748B"];
 const root=document.documentElement;
 const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));
@@ -1289,15 +1306,27 @@ const types=Object.keys(TYPES).sort();
 const color=Object.fromEntries(types.map((t,i)=>[t,PALETTE[i%PALETTE.length]]));
 const deg=id=>(outL[id]||[]).length+(inL[id]||[]).length;
 const szOf=id=>Math.max(MIN,Math.min(MAX,MIN+deg(id)*4));
+const cvar=n=>getComputedStyle(root).getPropertyValue(n).trim();
+const isDark=()=>root.getAttribute('data-theme')==='dark';
+const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* Where a bundle lives, for the rows that name it — and only where that says
+   something its slug does not. The slug is the name (`@okf-gem`, /b/okf-gem/);
+   the folder is a fact about it, so a row shows the fact beside the name and
+   drops it when the two read alike. Server-side twin: Bundle::Folder.label,
+   which is what `title` already arrived as. */
+const bundleWhere=b=>b.title===b.slug?'':(b.title||'');
+
+/* ── lib/html: escaping for text and attributes ──
+   Pure, like everything under lib/: no DOM and no page state at the top
+   level, so web/test imports it under node as it is. */
 // Quotes included, because this escape feeds attributes as well as text:
 // `href="${esc(...)}"` breaks out of its own quoting the moment one survives.
 // The Ruby half of the page escapes the same set (Rack::Utils.escape_html), and
 // an escape whose safety depends on where the caller happens to interpolate it
 // is the shape of the XSS this page's trust boundary exists to refuse.
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cvar=n=>getComputedStyle(root).getPropertyValue(n).trim();
-const isDark=()=>root.getAttribute('data-theme')==='dark';
-const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ── lib/dirs: a concept id read as a directory path ── (pure, see lib/html) */
 /* A concept's directory — the whole path, "." at the root — mirroring the
    `dir` every catalog row carries. This used to be `areaOf`, the *first path
    segment* only: a word the OKF spec never uses, and a projection that made
@@ -1314,12 +1343,39 @@ const underDir=(d,path)=>d===path||d.indexOf(path+'/')===0;
 /* `.` is the data; `(root)` is what a human reads. A box caption is the last
    segment — a full path on every nested box would bury the picture in text. */
 const dirLabel=d=>d==='.'?'(root)':d.split('/').pop()+'/';
-/* Where a bundle lives, for the rows that name it — and only where that says
-   something its slug does not. The slug is the name (`@okf-gem`, /b/okf-gem/);
-   the folder is a fact about it, so a row shows the fact beside the name and
-   drops it when the two read alike. Server-side twin: Bundle::Folder.label,
-   which is what `title` already arrived as. */
-const bundleWhere=b=>b.title===b.slug?'':(b.title||'');
+
+/* ── lib/status: the §5 trust rules ── (pure, see lib/html; trust.js says
+   why each rule holds) */
+const TODAY=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const isExpired=sa=>!!sa&&/^\d{4}-\d{2}-\d{2}$/.test(sa)&&TODAY()>=sa;
+/* One fold for every status keying — chips, facets, suppression — because the
+   row carries the DECLARED value and the CLI folds case when it narrows: a
+   `status: Stable` bundle otherwise grew duplicate facet chips filtering
+   disjoint sets, and "Stable" cards wore a chip the default never earns. The
+   raw spelling still renders as the chip's text; only keys fold. */
+const foldStatus=v=>{const s=String(v==null?'':v).trim().toLowerCase();return s||'stable';};
+/* The folded value is a filter key, not a class name: §4.1 lets a producer
+   declare `In Review`, which folded straight into the attribute became
+   `class="status in review"` — two classes a stylesheet may already own. One
+   token for the class, the raw spelling still the chip's text. */
+const statusSlug=v=>foldStatus(v).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'stable';
+const statusChip=c=>foldStatus(c.status)!=='stable'?`<span class="status ${esc(statusSlug(c.status))}">${esc(c.status)}</span>`:'';
+/* An `unverified` tier is an answer, not an absence — but only once a concept
+   declared `generated:`, since a v0.1 concept declaring neither would wear a
+   chip about a family it never had. The catalog's trust facet gates on this
+   same predicate: a tier shown on every card with no group to narrow on was
+   the shape it took when the two were spelled separately.
+
+   The rule's home is Ruby — Concept.shows_trust?, which the server's
+   /node/meta and okf-tui both ask. This is the client-side twin, unavoidable
+   because it runs over baked rows with no Ruby to call; a change to one is a
+   change to both, and render_test.rb pins them equal so the copy cannot drift
+   silently. */
+const showsTrust=c=>!!(c.trust&&!(c.trust==='unverified'&&!c.generated));
+const trustChip=c=>showsTrust(c)?`<span class="tier ${esc(c.trust)}">${esc(c.trust)}</span>`:'';
+/* No `by` means v0.1 lifted this from a `timestamp`, which recorded no actor.
+   Printing one would be the false provenance claim §5 exists to prevent. */
+const genChip=c=>c.generated_at?`<span class="mini">⌂ ${esc(c.generated_at)}${c.generated_by?' by '+esc(c.generated_by):''}</span>`:'';
 
 /* ── Cytoscape ── */
 function styleSheet(){const ink=cvar('--ink'),halo=cvar('--canvas'),edge=cvar('--edge');
@@ -1365,6 +1421,73 @@ function styleSheet(){const ink=cvar('--ink'),halo=cvar('--canvas'),edge=cvar('-
    a floor above the fitting zoom puts the whole picture out of reach, fit
    button included. relaxZoom() lowers it to follow anything bigger. */
 const MIN_ZOOM=.2;
+
+/* ── Mermaid (lazy) ── */
+let _mermaid=null;
+function loadMermaid(){return _mermaid||(_mermaid=loadScript('https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js','sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2').then(()=>{window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'});return window.mermaid;}));}
+let mermaidSeq=0;
+function processMermaid(el){const blocks=[...el.querySelectorAll('code.language-mermaid')];if(!blocks.length)return;
+ loadMermaid().then(m=>{const nodes=[];blocks.forEach(b=>{const pre=b.closest('pre');const d=document.createElement('div');
+  d.className='mermaid';d.dataset.src=b.textContent;d.id='mmd-'+(++mermaidSeq);d.textContent=b.textContent;
+  d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label','Expand diagram');d.title='Expand — pan & zoom';
+  pre.replaceWith(d);nodes.push(d);});
+  m.run({nodes}).catch(()=>{});}).catch(()=>{});}
+function rethemeMermaid(){if(!window.mermaid)return;const nodes=[...document.querySelectorAll('.mermaid')];if(!nodes.length)return;
+ window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'});
+ nodes.forEach(d=>{if(d.dataset.src){d.removeAttribute('data-processed');d.innerHTML='';d.textContent=d.dataset.src;}});
+ window.mermaid.run({nodes}).catch(()=>{});}
+function renderMarkdown(el,text){el.innerHTML=text?DOMPurify.sanitize(marked.parse(text)):'<span class="empty">empty body</span>';processMermaid(el);}
+
+/* ── the §8 map payload — feeds folder clicks, the Indexes tab, and previews ── */
+let INDEX=null;
+function getIndex(){return INDEX||(INDEX=EMBED?Promise.resolve(EMBED.index):fetch(INDEX_ENDPOINT).then(r=>r.json()).then(d=>d.directories));}
+function listingHtml(items){if(!items||!items.length)return '<p class="empty" style="margin:10px 0 0">No concepts directly here.</p>';
+ return '<ul class="ix-listing">'+items.map(it=>`<li><a data-go="${esc(it.id)}">${esc(it.title||it.id)}</a>${it.description?` <span class="d">— ${esc(it.description)}</span>`:''}</li>`).join('')+'</ul>';}
+
+/* ── log payload (the §9 history) — read by the Files view's log entries ── */
+let LOGS=null;
+function getLogs(){return LOGS||(LOGS=EMBED?Promise.resolve(EMBED.logs):fetch(LOG_ENDPOINT).then(r=>r.json()).then(d=>d.logs));}
+/* A log is the one payload that grows while the page is open, so every door
+   that shows one reads it fresh. They come here rather than clearing LOGS
+   themselves: this module is the only one that writes it. */
+function freshLogs(){LOGS=null;return getLogs();}
+
+/* ── inspector ── */
+const gbody=document.querySelector('.graph-body'), sideBody=document.getElementById('side-body');
+const btnPanel=document.getElementById('btn-panel'), sideWiden=document.getElementById('side-widen');
+/* The inspector can have a stand-in. On a touch-sized viewport the preview card
+   (concept-preview.js) shows what this panel would, and registers here once it
+   has booted. While its active() holds, each door that would fill or raise
+   #side hands the call to it: select and centerOn (trust.js), showDir and
+   showLog (splitters.js), and openPanel and setSide below. It is read at call
+   time, so a call made before the card boots, or at a desktop width, takes the
+   inspector's own path. */
+let registeredStandIn=null;
+function setStandIn(s){registeredStandIn=s;}
+function standIn(){return registeredStandIn&&registeredStandIn.active()?registeredStandIn:null;}
+function setSide(s){if(standIn())s='hidden';gbody.setAttribute('data-side',s);btnPanel.setAttribute('aria-pressed',String(s!=='hidden'));
+ sideWiden.setAttribute('aria-pressed',String(s==='wide'));
+ sideWiden.querySelector('.wide').style.display=s==='wide'?'none':'block';
+ sideWiden.querySelector('.narrow').style.display=s==='wide'?'block':'none';}
+function openPanel(){if(standIn())return false;if(gbody.getAttribute('data-side')!=='hidden')return false;setSide('default');return true;}
+btnPanel.onclick=()=>setSide(gbody.getAttribute('data-side')==='hidden'?'default':'hidden');
+document.getElementById('side-close').onclick=()=>setSide('hidden');
+sideWiden.onclick=()=>setSide(gbody.getAttribute('data-side')==='wide'?'default':'wide');
+/* The inspector boots hidden on every screen (data-side="hidden" in the markup,
+   so the graph lays out at full width) — the first node select opens it via
+   openPanel. This sync just points the header buttons at that initial state. */
+setSide('hidden');
+
+/* ═══ the core ═════════════════════════════════════════════════════════════
+   The parts web/vite.config.js lists after this one still share one scope:
+   they read each other's top-level names, most of them in one cycle. So they
+   are joined into one module, and this is its import list: one list, because
+   a name may be imported only once per module.
+
+   Everything the core takes from the modules around it is named here, and the
+   build refuses a name used without its import (web/plugins.js), so this list
+   stays a true account of what the core depends on.
+   ═════════════════════════════════════════════════════════════════════════ */
 /* ── the first layout runs on the strongest links only ──
    The boot layout is the wait on a big bundle, and it is the *edges* that make
    it one. Measured on 414 concepts / 1829 links: cose takes 6.25s, of which
@@ -1400,7 +1523,7 @@ const bootSplit=(()=>{
  return {first:first,rest:rest};})();
 const cy=cytoscape({container:document.getElementById('cy'),minZoom:MIN_ZOOM,maxZoom:1.6,wheelSensitivity:.2,
  elements:[...NODES.map(n=>({data:{id:n.id,title:n.title,c:color[typeOf[n.id]||'Untyped']||'#64748b',sz:szOf(n.id)}})),...bootSplit.first],
- style:styleSheet(),layout:{name:'<%= @layout %>',animate:false,nodeRepulsion:9000,idealEdgeLength:170,padding:40,nodeOverlap:24,avoidOverlap:true,spacingFactor:1.2,nodeDimensionsIncludeLabels:true}});
+ style:styleSheet(),layout:{name:LAYOUT,animate:false,nodeRepulsion:9000,idealEdgeLength:170,padding:40,nodeOverlap:24,avoidOverlap:true,spacingFactor:1.2,nodeDimensionsIncludeLabels:true}});
 /* Next frame, not next tick: the boot layout finished inside the constructor
    above (animate:false), so the only thing still owed is a paint, and yielding
    one frame is what buys the reader the early picture this whole split is for. */
@@ -1417,22 +1540,6 @@ new ResizeObserver(()=>{clearTimeout(cyResizeTimer);cyResizeTimer=setTimeout(()=
 const cyEl=document.getElementById('cy');
 cy.on('mouseover','node',()=>cyEl.style.cursor='pointer');
 cy.on('mouseout','node',()=>cyEl.style.cursor='');
-
-/* ── Mermaid (lazy) ── */
-let _mermaid=null;
-function loadMermaid(){return _mermaid||(_mermaid=loadScript('https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js','sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2').then(()=>{window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'});return window.mermaid;}));}
-let mermaidSeq=0;
-function processMermaid(el){const blocks=[...el.querySelectorAll('code.language-mermaid')];if(!blocks.length)return;
- loadMermaid().then(m=>{const nodes=[];blocks.forEach(b=>{const pre=b.closest('pre');const d=document.createElement('div');
-  d.className='mermaid';d.dataset.src=b.textContent;d.id='mmd-'+(++mermaidSeq);d.textContent=b.textContent;
-  d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label','Expand diagram');d.title='Expand — pan & zoom';
-  pre.replaceWith(d);nodes.push(d);});
-  m.run({nodes}).catch(()=>{});}).catch(()=>{});}
-function rethemeMermaid(){if(!window.mermaid)return;const nodes=[...document.querySelectorAll('.mermaid')];if(!nodes.length)return;
- window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'});
- nodes.forEach(d=>{if(d.dataset.src){d.removeAttribute('data-processed');d.innerHTML='';d.textContent=d.dataset.src;}});
- window.mermaid.run({nodes}).catch(()=>{});}
-function renderMarkdown(el,text){el.innerHTML=text?DOMPurify.sanitize(marked.parse(text)):'<span class="empty">empty body</span>';processMermaid(el);}
 
 /* ── fullscreen diagram viewer — Panzoom (lazy, like Mermaid): click a rendered
    diagram to inspect it full screen; drag pans, wheel or pinch zooms. ── */
@@ -1467,21 +1574,6 @@ document.getElementById('dgv-close').onclick=closeDiagram;
 document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('.mermaid');if(m&&!dgv.contains(e.target))openDiagram(m);});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('mermaid')){e.preventDefault();openDiagram(e.target);}});
 
-/* ── inspector ── */
-const gbody=document.querySelector('.graph-body'), sideBody=document.getElementById('side-body');
-const btnPanel=document.getElementById('btn-panel'), sideWiden=document.getElementById('side-widen');
-function setSide(s){gbody.setAttribute('data-side',s);btnPanel.setAttribute('aria-pressed',String(s!=='hidden'));
- sideWiden.setAttribute('aria-pressed',String(s==='wide'));
- sideWiden.querySelector('.wide').style.display=s==='wide'?'none':'block';
- sideWiden.querySelector('.narrow').style.display=s==='wide'?'block':'none';}
-function openPanel(){if(gbody.getAttribute('data-side')!=='hidden')return false;setSide('default');return true;}
-btnPanel.onclick=()=>setSide(gbody.getAttribute('data-side')==='hidden'?'default':'hidden');
-document.getElementById('side-close').onclick=()=>setSide('hidden');
-sideWiden.onclick=()=>setSide(gbody.getAttribute('data-side')==='wide'?'default':'wide');
-/* The inspector boots hidden on every screen (data-side="hidden" in the markup,
-   so the graph lays out at full width) — the first node select opens it via
-   openPanel. This sync just points the header buttons at that initial state. */
-setSide('hidden');
 /* ── drag-resize splitters: inspector + files tree (persisted; dblclick resets) ── */
 function splitter(handle,host,cssVar,key,widthAt,opts){opts=opts||{};
  /* restore clamped to the current viewport — a width dragged on a desktop
@@ -1517,7 +1609,7 @@ splitter(document.getElementById('ftree-resizer'),fgrid,'--ftree-w','okf-ftree-w
    thing the section answers, and it answers it before the list is read. The
    title carries a title attribute because .rt truncates — the panel resizes,
    but the tooltip means a narrow one never hides a name outright. */
-function relList(t,arr){if(!arr.length)return'';
+function relList(t,arr){if(!arr.length)return '';
  const row=id=>{const ty=typeOf[id]||'Untyped', ti=(byId[id]||{}).title||id;
   return `<a data-go="${esc(id)}" title="${esc(ti)}"><span class="dot" style="background:${color[ty]||'#64748b'}"></span><span class="rt">${esc(ti)}</span><span class="ty">${esc(ty)}</span></a>`;};
  return `<div class="rel"><h4>${t}<span class="c">${arr.length}</span></h4><div class="rellist">${arr.map(row).join('')}</div></div>`;}
@@ -1553,7 +1645,7 @@ function interceptMdLinks(container,baseIdOf,go,goRes){container.addEventListene
  const t=resolveTarget(href,baseIdOf());
  if(t&&t.id)go(t.id);
  else if(t&&t.res&&goRes)goRes(t.res);
- else{a.classList.add('dead');a.title='not a file in this bundle';}});}
+ else {a.classList.add('dead');a.title='not a file in this bundle';}});}
 const ixPathOf=dir=>dir==='.'?'index.md':dir+'/index.md';
 interceptMdLinks(sideBody,()=>shownId,select,r=>r.kind==='index'?showDir(r.dir):showLog(r.path));
 interceptMdLinks(document.getElementById('fp-body'),()=>fileSel,id=>openFile(id),
@@ -1561,7 +1653,7 @@ interceptMdLinks(document.getElementById('fp-body'),()=>fileSel,id=>openFile(id)
 /* Clicking a folder node (tree mode) or an area box (cluster mode) opens that
    directory's §8 index entry in the inspector: the authored map when one
    exists, the synthesized listing when not. */
-function showDir(dir){getIndex().then(dirs=>{const d=dirs.find(x=>x.dir===dir);if(!d)return;
+function showDir(dir){const p=standIn();if(p)return p.showDir(dir);getIndex().then(dirs=>{const d=dirs.find(x=>x.dir===dir);if(!d)return;
  const opened=openPanel();sideBody.scrollTop=0;
  shownId=d.dir==='.'?'index':d.dir+'/index'; /* pseudo-id: relative links in the map resolve against its directory */
  const label=d.dir==='.'?BUNDLE:d.dir+'/';
@@ -1575,7 +1667,7 @@ function showDir(dir){getIndex().then(dirs=>{const d=dirs.find(x=>x.dir===dir);i
  sideBody.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>select(a.getAttribute('data-go')));
  if(opened)requestAnimationFrame(()=>cy.resize());});}
 /* A log.md link opens the history in the inspector, fetched fresh. */
-function showLog(path){LOGS=null;getLogs().then(logs=>{const l=logs.find(x=>x.path===path);if(!l)return;
+function showLog(path){const p=standIn();if(p)return p.showLog(path);freshLogs().then(logs=>{const l=logs.find(x=>x.path===path);if(!l)return;
  const opened=openPanel();sideBody.scrollTop=0;
  shownId=path.replace(/\.md$/,'');
  sideBody.innerHTML=`<span class="type">update log · §9</span><h2 class="title">${esc(path)}</h2><div class="body" id="dir-body"></div>`;
@@ -1595,37 +1687,10 @@ function showLog(path){LOGS=null;getLogs().then(logs=>{const l=logs.find(x=>x.pa
                The raw boolean is the one predicate that gets this right.
    · expired — computed HERE, against the viewer's own today. A baked verdict
                is wrong from the next midnight and a static render lives for
-               months; the page compares dates the way the CLI does. */
-const TODAY=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
-const isExpired=sa=>!!sa&&/^\d{4}-\d{2}-\d{2}$/.test(sa)&&TODAY()>=sa;
-/* One fold for every status keying — chips, facets, suppression — because the
-   row carries the DECLARED value and the CLI folds case when it narrows: a
-   `status: Stable` bundle otherwise grew duplicate facet chips filtering
-   disjoint sets, and "Stable" cards wore a chip the default never earns. The
-   raw spelling still renders as the chip's text; only keys fold. */
-const foldStatus=v=>{const s=String(v==null?'':v).trim().toLowerCase();return s||'stable';};
-/* The folded value is a filter key, not a class name: §4.1 lets a producer
-   declare `In Review`, which folded straight into the attribute became
-   `class="status in review"` — two classes a stylesheet may already own. One
-   token for the class, the raw spelling still the chip's text. */
-const statusSlug=v=>foldStatus(v).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'stable';
-const statusChip=c=>foldStatus(c.status)!=='stable'?`<span class="status ${esc(statusSlug(c.status))}">${esc(c.status)}</span>`:'';
-/* An `unverified` tier is an answer, not an absence — but only once a concept
-   declared `generated:`, since a v0.1 concept declaring neither would wear a
-   chip about a family it never had. The catalog's trust facet gates on this
-   same predicate: a tier shown on every card with no group to narrow on was
-   the shape it took when the two were spelled separately.
+               months; the page compares dates the way the CLI does.
 
-   The rule's home is Ruby — Concept.shows_trust?, which the server's
-   /node/meta and okf-tui both ask. This is the client-side twin, unavoidable
-   because it runs over baked rows with no Ruby to call; a change to one is a
-   change to both, and render_test.rb pins them equal so the copy cannot drift
-   silently. */
-const showsTrust=c=>!!(c.trust&&!(c.trust==='unverified'&&!c.generated));
-const trustChip=c=>showsTrust(c)?`<span class="tier ${esc(c.trust)}">${esc(c.trust)}</span>`:'';
-/* No `by` means v0.1 lifted this from a `timestamp`, which recorded no actor.
-   Printing one would be the false provenance claim §5 exists to prevent. */
-const genChip=c=>c.generated_at?`<span class="mini">⌂ ${esc(c.generated_at)}${c.generated_by?' by '+esc(c.generated_by):''}</span>`:'';
+   The rules are pure functions in lib/status.js; this section reads a
+   concept and renders what they decide. */
 /* Two per-concept reads shared by the inspector and the files preview: the raw
    markdown body (rendered client-side) and the meta object {description,trust}.
    Live they hit /node and /node/meta (JSON); under EMBED both resolve from the
@@ -1647,7 +1712,7 @@ const metaFromRow=c=>{const m={description:(c&&c.description)||''};const t=rowTr
 function renderMeta(el,meta){el.textContent='';
  const desc=String((meta&&meta.description)||'').trim();
  if(desc)el.appendChild(document.createTextNode(desc));
- else{const e=document.createElement('span');e.className='empty';e.textContent='no description';el.appendChild(e);}
+ else {const e=document.createElement('span');e.className='empty';e.textContent='no description';el.appendChild(e);}
  const t=meta&&meta.trust;if(!t)return;
  const line=document.createElement('span');line.className='meta-trust';
  const chip=(cls,text)=>{const s=document.createElement('span');s.className=cls;s.textContent=text;line.appendChild(s);};
@@ -1694,9 +1759,12 @@ function show(id){const n=byId[id];if(!n)return false;const ty=typeOf[id]||'Unty
    pan would read 1 on that first synchronous read.
    test/browser/specs/camera-races.spec.js pins all three. */
 let centerTimer,centerCommits=0;window.__camCenters=0;
-function centerOn(ele,delay){clearTimeout(centerTimer);
- const go=()=>{cy.resize();cy.stop();window.__camCenters=++centerCommits;cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});};
- if(delay)centerTimer=setTimeout(go,260);else{cy.stop();window.__camCenters=++centerCommits;cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});}}
+/* The one place the counter moves. The touch card's band-pan (concept-preview.js)
+   is a committed camera move too, so it counts through here as well. */
+function countCenter(){window.__camCenters=++centerCommits;}
+function centerOn(ele,delay){const p=standIn();if(p)return p.centerOn(ele);clearTimeout(centerTimer);
+ const go=()=>{cy.resize();cy.stop();countCenter();cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});};
+ if(delay)centerTimer=setTimeout(go,260);else {cy.stop();countCenter();cy.animate({center:{eles:ele},duration:450,easing:'ease-in-out-cubic'});}}
 /* Emphasise a node and its immediate neighbourhood. One gesture for a concept,
    a folder and a map: selection should mean the same thing on this canvas
    whatever was selected, and it used to mean three things — a concept dimmed the
@@ -1716,7 +1784,8 @@ function focusNode(ele,opened){if(!ele||!ele.length)return;
  linkReveal(ele);
  ele.closedNeighborhood().removeClass('dim');ele.addClass('hl');
  centerOn(ele,opened);}
-function select(id){const ele=cy.getElementById(id);if(!ele.length)return;const opened=show(id);
+function select(id){const p=standIn();if(p)return p.select(id);
+ const ele=cy.getElementById(id);if(!ele.length)return;const opened=show(id);
  focusNode(ele,opened);
  try{if(decodeURIComponent((location.hash||'').slice(1))!==id)location.hash=encodeURIComponent(id);}catch(e){}}
 cy.on('tap','node',e=>{const t=e.target;
@@ -1878,14 +1947,14 @@ const ANIMATE_MAX=250;
    a graph that appears laid out beats a graph that arrives slowly. */
 function animateMode(){return cy.nodes().filter(n=>!n.isParent()).length>ANIMATE_MAX?false:'end';}
 function layoutOpts(name){const base={animate:animateMode(),padding:40,nodeOverlap:24,avoidOverlap:true,spacingFactor:1.2,nodeDimensionsIncludeLabels:true};
- if(name==='fcose')return{...base,name:'fcose',quality:'default',nodeRepulsion:6500,idealEdgeLength:160,nodeSeparation:100,packComponents:true};
- if(name==='dagre')return{...base,name:'dagre',rankDir:'TB',nodeSep:26,rankSep:55,edgeSep:12};
- if(name==='cola')return{...base,name:'cola',maxSimulationTime:2500,edgeLength:160,nodeSpacing:8};
- if(name==='cose')return{...base,name:'cose',nodeRepulsion:9000,idealEdgeLength:170};
- return{...base,name};}
+ if(name==='fcose')return {...base,name:'fcose',quality:'default',nodeRepulsion:6500,idealEdgeLength:160,nodeSeparation:100,packComponents:true};
+ if(name==='dagre')return {...base,name:'dagre',rankDir:'TB',nodeSep:26,rankSep:55,edgeSep:12};
+ if(name==='cola')return {...base,name:'cola',maxSimulationTime:2500,edgeLength:160,nodeSpacing:8};
+ if(name==='cose')return {...base,name:'cose',nodeRepulsion:9000,idealEdgeLength:170};
+ return {...base,name};}
 async function runLayout(name){if(await ensureLayout(name))cy.layout(layoutOpts(name)).run();else layoutSel.value='cose';}
 layoutSel.onchange=e=>{if(clustered)return;runLayout(e.target.value);};
-layoutSel.value='<%= @layout %>';
+layoutSel.value=LAYOUT;
 
 /* ── cluster by directory (nested compound parent nodes) ── */
 /* A cluster is a directory of concepts, and the boxes nest as the directories
@@ -1944,7 +2013,7 @@ function addBoxes(){
    comes back and every drag would move the wrong thing. */
 let altHeld=false;
 function setBoxHandles(){cy.nodes(':parent').forEach(n=>{
- if(altHeld){n.grabify();n.unpanify();}else{n.ungrabify();n.panify();}});}
+ if(altHeld){n.grabify();n.unpanify();}else {n.ungrabify();n.panify();}});}
 addEventListener('keydown',e=>{if(e.key==='Alt'&&!altHeld){altHeld=true;setBoxHandles();}});
 addEventListener('keyup',e=>{if(e.key==='Alt'&&altHeld){altHeld=false;setBoxHandles();}});
 addEventListener('blur',()=>{if(altHeld){altHeld=false;setBoxHandles();}});
@@ -1994,7 +2063,7 @@ function setClustered(on){if(on===clustered)return;if(on&&treeMode)setTree(false
      on its own.) */
   applyGraphFilter();
   clusterLayout();
- }else{
+ }else {
   removeBoxes();
   runLayout(layoutSel.value);}}
 btnCluster.onclick=()=>setClustered(!clustered);
@@ -2028,7 +2097,7 @@ function setTree(on){if(on===treeMode)return;if(on&&clustered)setClustered(false
      an animated run from (0,0) is unreliable; cut to the tree and fit. */
   cy.layout({name:'breadthfirst',directed:true,roots:cy.getElementById(DIR),animate:false,padding:40,spacingFactor:1.6,avoidOverlap:true}).run();
   fitGraph();
- }else{
+ }else {
   cy.batch(()=>{cy.edges('.tree').remove();cy.nodes('.dir').remove();cy.edges().removeClass('linkhid');});
   runLayout(layoutSel.value);}}
 btnTree.onclick=()=>setTree(!treeMode);
@@ -2135,7 +2204,7 @@ function openMapInGraph(dir){setView('graph');showDir(dir);
    an explicit request outranks the heuristic. */
 const THICKET_DEGREE=6;
 const denseGraph=!!EDGE_CUT&&EDGE_CUT.length===EDGES.length&&NODES.length>0&&(2*EDGES.length/NODES.length)>=THICKET_DEGREE;
-let linkMode=(denseGraph&&!<%= map_json %>)?'spine':'all';
+let linkMode=(denseGraph&&!OPEN_IN_MAP)?'spine':'all';
 const linksSeg=document.getElementById('links');
 const linkBtns=[ ...linksSeg.querySelectorAll('[data-links]') ];
 /* The markup checks `all`; if density opened us elsewhere, move the check to
@@ -2191,7 +2260,7 @@ linksSeg.onkeydown=e=>{const i=linkBtns.indexOf(document.activeElement);if(i<0)r
    bundle under the split floor did not, so apply it here, on the same deferred
    frame and for the same TDZ reason. --map wins and needs no separate spine
    pass: `none` hides strictly more. */
-if(<%= map_json %>)requestAnimationFrame(()=>{setLinks('none');setClustered(true);});
+if(OPEN_IN_MAP)requestAnimationFrame(()=>{setLinks('none');setClustered(true);});
 else if(denseGraph)requestAnimationFrame(linkVisibility);
 
 /* ── fit to screen ── */
@@ -2311,6 +2380,7 @@ document.querySelectorAll('.rail-item').forEach(b=>b.onclick=()=>{
    (title>id>tags>type=description>body). Until it is ready — or if the CDN is
    unreachable — ftMatch returns null and each view keeps its substring filter,
    so the box is never dead. */
+let _MiniSearch=null,ftIndex=null,ftBuilding=null;
 function loadMiniSearch(){return _MiniSearch||(_MiniSearch=loadScript('https://cdn.jsdelivr.net/npm/minisearch@7.2.0/dist/umd/index.js','sha384-KuHy7eg9MqWBVrMXJC0WN6q4d3+KBquZ3Htgex79A4REptrDvGOXfAgZ0VOJ1Mdx').then(()=>window.MiniSearch));}
 function buildFtIndex(){return ftIndex?Promise.resolve(ftIndex):(ftBuilding||(ftBuilding=Promise.all([loadMiniSearch(),getCatalog()]).then(([MiniSearch,list])=>{
  const idx=new MiniSearch({idField:'id',fields:FT_FIELDS,storeFields:['id'],
@@ -2454,6 +2524,10 @@ function treeMin(on){const g=document.querySelector('.files-grid'),b=document.ge
  if(!g||!b)return;g.classList.toggle('tree-min',on);
  b.setAttribute('aria-expanded',on?'false':'true');
  b.setAttribute('aria-label',on?'Expand file list':'Collapse file list');}
+/* Reopening a list the root folded undoes that collapse too. The list's own
+   toggle lives with the mobile chrome and calls this, so foldedByRoot is
+   written only here. */
+function unfoldRoot(){if(!foldedByRoot)return;foldedByRoot=false;collapsedDirs.delete('.');refreshTree();}
 /* Every parent→child step on the way from a directory up to the root. The tree
    is built from these rather than from the directory names alone, so a folder
    holding nothing but folders still renders as their parent: `core` has to exist
@@ -2557,7 +2631,7 @@ function syncFoldAll(){const d=foldable(),all=d.length>0&&d.every(x=>collapsedDi
  const lbl=all?'Expand all folders':'Collapse all folders';foldAllBtn.title=lbl;foldAllBtn.setAttribute('aria-label',lbl);}
 foldAllBtn.onclick=()=>{const d=foldable();if(!d.length)return;
  if(d.every(x=>collapsedDirs.has(x)))collapsedDirs.clear();
- else{d.forEach(x=>collapsedDirs.add(x));collapsedDirs.delete('.');}
+ else {d.forEach(x=>collapsedDirs.add(x));collapsedDirs.delete('.');}
  refreshTree();};
 /* What the Indexes tab did, as a filter over the same tree: same rows, fewer of
    them, the structure they sit in intact. Opening a reserved file releases it —
@@ -2642,8 +2716,8 @@ function openReserved(kind,path){fileSel=path;
   if(d&&d.synthesized){body.innerHTML='<div class="body">'+listingHtml(d.listing)+'</div>';
    body.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>openFile(x.getAttribute('data-go')));}
   else done((d&&d.body)||'');});
- else{type.textContent='update log · §9';
-  LOGS=null;getLogs().then(logs=>{const l=logs.find(x=>x.path===path);done((l&&l.content)||'');});}}
+ else {type.textContent='update log · §9';
+  freshLogs().then(logs=>{const l=logs.find(x=>x.path===path);done((l&&l.content)||'');});}}
 
 /* ── tags ── */
 const tagSel=new Set(), tagTypes=new Set(), tagDirs=new Set();
@@ -2719,16 +2793,6 @@ const appEl=document.getElementById('app'), btnFull=document.getElementById('btn
 const fsOn=()=>document.fullscreenElement===appEl;
 btnFull.onclick=()=>{if(fsOn())document.exitFullscreen();else if(appEl.requestFullscreen)appEl.requestFullscreen();};
 document.addEventListener('fullscreenchange',()=>btnFull.setAttribute('aria-pressed',String(fsOn())));
-
-/* ── the §8 map payload — feeds folder clicks, the Indexes tab, and previews ── */
-let INDEX=null;
-function getIndex(){return INDEX||(INDEX=EMBED?Promise.resolve(EMBED.index):fetch(INDEX_ENDPOINT).then(r=>r.json()).then(d=>d.directories));}
-function listingHtml(items){if(!items||!items.length)return '<p class="empty" style="margin:10px 0 0">No concepts directly here.</p>';
- return '<ul class="ix-listing">'+items.map(it=>`<li><a data-go="${esc(it.id)}">${esc(it.title||it.id)}</a>${it.description?` <span class="d">— ${esc(it.description)}</span>`:''}</li>`).join('')+'</ul>';}
-
-/* ── log payload (the §9 history) — read by the Files view's log entries ── */
-let LOGS=null;
-function getLogs(){return LOGS||(LOGS=EMBED?Promise.resolve(EMBED.logs):fetch(LOG_ENDPOINT).then(r=>r.json()).then(d=>d.logs));}
 
 /* ── command palette: jump to a view always, to a sibling bundle when a hub is
    serving one, and to any concept in any hosted bundle when that hub answers
@@ -2896,7 +2960,7 @@ var openPalette=null;
    if(a.dataset.slug===''||a.dataset.slug===SELF_SLUG){close();goToGraph(id);return;}
    location.href=t;return;}
   const p=a.dataset.path;if(!p)return;const t=target(p);
-  if(newTab){window.open(t,'_blank');close();}else{location.href=t;}}
+  if(newTab){window.open(t,'_blank');close();}else {location.href=t;}}
  /* The Concepts group is the one that costs a request, so it is debounced and
     sequenced: only the newest answer may land, and a slow one that lost the race
     is dropped rather than overwriting what the reader is looking at now. */
@@ -3219,7 +3283,7 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
    const act=item.dataset.act;closeMenu();
    if(act==='default')post('default',{slug:slug});
    else if(act==='rename'){editing=slug;confirming=null;render();focusEdit();}
-   else{confirming=slug;editing=null;render();}});}
+   else {confirming=slug;editing=null;render();}});}
  function closeMenu(){
   const el=panel.querySelector('.ws-menu');if(el)el.remove();
   const open=panel.querySelector('.ws-menu-btn[aria-expanded=true]');if(open)open.setAttribute('aria-expanded','false');
@@ -3278,16 +3342,21 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
    swap in place while the camera walks to the new node. Three snaps — dragged,
    flicked, tapped or arrowed.
 
-   Four seams with the rest of the page, and they stay this narrow on purpose:
-   · openPanel() returns false here, which is the whole of what suppresses the
-     takeover — data-side stays "hidden" for show(), showDir() and showLog()
-     alike, so the grid is `1fr 0px` and #stage keeps the screen.
-   · select() is wrapped, not rewritten: cy's tap handler, goToGraph, the hash
-     deep-link and the palette all reach the card through the same door.
+   One seam with the rest of the page, and it stays this narrow on purpose: the
+   card registers as the inspector's stand-in (setStandIn, inspector.js), and
+   while it is active the inspector's doors hand their calls to it.
+   · openPanel() returns false. select(), showDir() and showLog() already come
+     here rather than to the panel, so this is the backstop: whatever else
+     reaches show() leaves data-side "hidden", the grid `1fr 0px` and #stage
+     with the screen.
+   · select() reaches the card rather than the panel: cy's tap handler,
+     goToGraph, the hash deep-link and the palette all arrive through the same
+     door.
    · centerOn() aims at a band rather than the centre — cy.center() would park
      the selected node underneath the card describing it.
    · setSide() is pinned to "hidden", so `\` cannot raise an inspector that
-     show() never fills. ── */
+     show() never fills.
+   · showDir() and showLog() fill the card, for the reason fillDir gives. ── */
 (function(){
  const card=document.getElementById('preview'),grip=document.getElementById('pv-grip'),
        head=document.getElementById('pv-head'),body=document.getElementById('pv-body'),
@@ -3377,14 +3446,14 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
   bodyIn.innerHTML='<div class="body" id="pv-md"></div>';
   return document.getElementById('pv-md');}
  function fillDir(dir){getIndex().then(function(dirs){const d=dirs.find(x=>x.dir===dir);if(!d)return;
-  const types=Object.entries(d.types||{}).map(([t,n])=>(t||'Untyped')+' '+n).join(' · ');
+  const byType=Object.entries(d.types||{}).map(([t,n])=>(t||'Untyped')+' '+n).join(' · ');
   const el=fillHead(d.present?'index.md':'no index.md · synthesized',
    d.dir==='.'?BUNDLE:d.dir+'/',
-   d.count+' concept'+(d.count===1?'':'s')+(types?' · '+types:''));
+   d.count+' concept'+(d.count===1?'':'s')+(byType?' · '+byType:''));
   if(d.present)renderMarkdown(el,d.body||'');else el.innerHTML=listingHtml(d.listing);
   bodyIn.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>select(a.getAttribute('data-go')));
   raise();}).catch(function(){});}
- function fillLog(path){LOGS=null;getLogs().then(function(logs){const l=logs.find(x=>x.path===path);if(!l)return;
+ function fillLog(path){freshLogs().then(function(logs){const l=logs.find(x=>x.path===path);if(!l)return;
   renderMarkdown(fillHead('update log · §9',path,'the §9 history'),l.content||'');
   raise();}).catch(function(){});}
 
@@ -3407,7 +3476,7 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
   const rp=e.renderedPosition(), p=cy.pan();
   const dx=r.width/2-rp.x, dy=band/2-rp.y;
   if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
-  cy.stop();window.__camCenters=++centerCommits;
+  cy.stop();countCenter();
   cy.animate({pan:{x:p.x+dx,y:p.y+dy},duration:420,easing:'ease-in-out-cubic'});}
 
  /* ---- gestures ---------------------------------------------------------- */
@@ -3444,8 +3513,14 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
   else if(e.key==='ArrowDown'){e.preventDefault();if(i===0)close();else setSnap(SNAPS[i-1]);}
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();setSnap(snap==='peek'?'half':'peek');}});
  /* Esc closes what is on top, and the card is the bottom-most thing it can
-    reach — it is not modal, so every overlay above it answers first. */
- const covered=()=>!dgv.hidden||!kb.hidden||(swModal&&!swModal.hidden)||
+    reach — it is not modal, so every overlay above it answers first. That holds
+    because this listener is registered before keyboard.js's, which closes the
+    shortcut sheet and the diagram on the same key: in the other order the card
+    would find the overlay already gone and close too. So the sheet and the
+    switcher are read from the DOM here, not imported from keyboard.js, which an
+    import would run first. */
+ const kbSheet=document.getElementById('kb'),swDialog=document.getElementById('sw');
+ const covered=()=>!dgv.hidden||!kbSheet.hidden||(swDialog&&!swDialog.hidden)||
   document.getElementById('ws').classList.contains('open')||
   document.getElementById('filters').classList.contains('open');
  addEventListener('keydown',e=>{if(up&&e.key==='Escape'&&!covered())close();});
@@ -3454,27 +3529,21 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
  MOBILE_MQ.addListener&&MOBILE_MQ.addListener(()=>{if(!isTouch())close();});
 
  /* ---- the seams --------------------------------------------------------- */
- const _openPanel=openPanel;
- openPanel=function(){if(isTouch())return false;return _openPanel();};
- const _setSide=setSide;
- setSide=function(s){return _setSide(isTouch()?'hidden':s);};
- const _centerOn=centerOn;
- /* remembered, because a folder tap centres before its index has been fetched —
-    the card raises afterwards and re-aims at the band it now leaves */
- centerOn=function(ele,delay){if(!isTouch())return _centerOn(ele,delay);aimed=ele;panToBand(ele);};
- const _showDir=showDir, _showLog=showLog;
- showDir=function(dir){if(!isTouch())return _showDir(dir);fillDir(dir);};
- showLog=function(path){if(!isTouch())return _showLog(path);fillLog(path);};
- const _select=select;
- select=function(id){
-  if(!isTouch())return _select(id);
-  const ele=cy.getElementById(id);if(!ele||!ele.length)return;
-  if(!fill(id))return;
-  /* raise first: the card is already at its snap by the time focusNode pans, so
-     the band is measured once and the camera moves once */
-  raise();
-  focusNode(ele,false);
-  try{if(decodeURIComponent((location.hash||'').slice(1))!==id)location.hash=encodeURIComponent(id);}catch(e){}};
+ /* The card is the inspector's stand-in while isTouch() holds (inspector.js
+    reads it at every call). centerOn's ele is remembered, because a folder tap
+    centres before its index has been fetched — the card raises afterwards and
+    re-aims at the band it now leaves. */
+ setStandIn({active:isTouch,
+  centerOn(ele){aimed=ele;panToBand(ele);},
+  showDir:fillDir, showLog:fillLog,
+  select(id){
+   const ele=cy.getElementById(id);if(!ele||!ele.length)return;
+   if(!fill(id))return;
+   /* raise first: the card is already at its snap by the time focusNode pans, so
+      the band is measured once and the camera moves once */
+   raise();
+   focusNode(ele,false);
+   try{if(decodeURIComponent((location.hash||'').slice(1))!==id)location.hash=encodeURIComponent(id);}catch(e){}}});
  /* A bare-canvas tap deliberately does NOT dismiss the card. It used to, on the
     reasoning that the gesture means "never mind" — but the dots are small, the
     misses constant, and the card kept closing by accident, which is what made
@@ -3509,8 +3578,8 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
     on rotation. Deep links are left alone: ?select/#hash center their own
     node, ?layout re-runs a layout with its own fit, and ?view starts with the
     canvas hidden (fitting a 0-width canvas would clamp to min-zoom). */
- const q=location.search;
- const deepLinked=q.indexOf('select=')>=0||q.indexOf('layout=')>=0||q.indexOf('view=')>=0||location.hash.length>1;
+ const qs=location.search;
+ const deepLinked=qs.indexOf('select=')>=0||qs.indexOf('layout=')>=0||qs.indexOf('view=')>=0||location.hash.length>1;
  if(!deepLinked&&typeof fitGraph==='function'){
   addEventListener('load',()=>setTimeout(fitGraph,400));
   addEventListener('orientationchange',()=>setTimeout(fitGraph,450));
@@ -3520,7 +3589,7 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
  const fgridEl=document.querySelector('.files-grid'),ftmin=document.getElementById('ftree-min');
  if(fgridEl&&ftmin){
   ftmin.addEventListener('click',()=>{const on=!fgridEl.classList.contains('tree-min');
-   if(!on&&foldedByRoot){foldedByRoot=false;collapsedDirs.delete('.');refreshTree();}
+   if(!on)unfoldRoot();
    treeMin(on);});
   document.getElementById('ftree-list').addEventListener('click',e=>{
    if(e.target.closest('.file')&&matchMedia('(max-width:768px)').matches)treeMin(true);});
@@ -3529,7 +3598,10 @@ function bridgeReport(v,shown,total){if(bridge)bridge.report(v,shown,total);}
  }
 })();
 
-/* ── keyboard ── */
+/* ── keyboard ──
+   A module that runs after the core. It has to: the touch card's Esc listener
+   (concept-preview.js) must be registered before this one, so it reads the
+   overlays before this one closes them. */
 /* 2 is no longer a special case: every one of these goes through the rail, so
    `3` reaches the Files tab from the Indexes tab — it used to call setView
    ('files') while already on it, early-return, and do nothing at all. */
@@ -3611,4 +3683,12 @@ try{if(!localStorage.getItem('okf-hello')){
 
 /* ── a small hello for the curious ── */
 try{console.log('%cokf%c — knowledge as code. '+NODES.length+' concepts, one graph.','color:#e21e1e;font-weight:700;font-size:15px','color:inherit');}catch(e){}
+
+/* The page entry, in the order the page runs: the core, and through its
+   imports every module it reads, then what runs after it. The section map is
+   at the top of payload.js, which runs first.
+
+   The order after the core is the order the parts ran in when they were in
+   it, and one pair depends on it: the touch card registers its Esc listener
+   before the keyboard does (concept-preview.js says why). */
 </script></body></html>

@@ -92,8 +92,7 @@ class OKF::CLITest < OKF::TestCase
 
     assert_equal 0, invoke("render", @tmpdir)
     assert_includes @out.string, "<!doctype html"
-    assert_includes @out.string, "const EMBED={"
-    refute_includes @out.string, "const EMBED=null;"
+    assert_kind_of Hash, page_boot(@out.string)["embed"], "render mode bakes the payload in"
     assert_includes @out.string, "UNIQUEBODYMARK", "the body is baked in — no server needed"
   end
 

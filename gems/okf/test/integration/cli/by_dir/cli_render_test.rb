@@ -17,8 +17,7 @@ module ByDir
       assert_empty result.err
       assert_match(/\A<!doctype html><html lang="en">/, result.out)
       assert_match(/<\/html>\s*\z/, result.out)
-      assert_match(/const EMBED=\{"catalog":/, result.out, "render mode bakes the payload in")
-      refute_match(/const EMBED=null/, result.out, "EMBED=null is the server mode the page must not be in")
+      assert_kind_of Hash, page_boot(result.out)["embed"], "render mode bakes the payload in; null is the server mode"
       assert_match(/"bodies":/, result.out)
       refute_match(/"meta":/, result.out, "meta is derived client-side from the catalog description, not baked")
       assert_match(/Joined with \[customers\]\(\/tables\/customers\.md\) on `customer_id`\./, result.out,
@@ -45,7 +44,7 @@ module ByDir
         assert_match(/EMBED\?/, line, "a getter that fetches without an EMBED branch would break the static file")
       end
       assert_equal 1, search.size
-      assert_match(/const SEARCH_ENDPOINT=null;/, out, "and the one unguarded fetch is unreachable: there is no endpoint")
+      assert_nil page_boot(out)["searchEndpoint"], "and the one unguarded fetch is unreachable: there is no endpoint"
       assert_match(/getNodeBody\(id\)\{return EMBED\?Promise\.resolve\(EMBED\.bodies\[id\]/, out)
     end
 
@@ -68,7 +67,7 @@ module ByDir
 
       html = read_utf8(path)
       assert_match(/\A<!doctype html>/, html)
-      assert_match(/const EMBED=\{"catalog":/, html)
+      assert_kind_of Hash, page_boot(html)["embed"]
       assert_equal okf("render", fixture("conformant")).out, html, "the file is byte-for-byte what stdout would carry"
     end
 
@@ -92,12 +91,11 @@ module ByDir
         result = okf("render", fixture("minimal"), "--layout", layout)
 
         assert_equal 0, result.status, "--layout #{layout} is valid"
-        assert_match(/layout:\{name:'#{layout}',animate:false/, result.out, "cytoscape boots on #{layout}")
-        assert_match(/layoutSel\.value='#{layout}';/, result.out, "and the picker shows it")
+        assert_equal layout, page_boot(result.out)["layout"], "the page boots on #{layout}"
       end
 
       default = okf("render", fixture("minimal"))
-      assert_match(/layoutSel\.value='cose';/, default.out, "cose is the default")
+      assert_equal "cose", page_boot(default.out)["layout"], "cose is the default"
     end
 
     test "an unknown layout is a usage error that writes nothing (exit 2)" do
@@ -116,7 +114,7 @@ module ByDir
       assert_equal 0, result.status
       assert_match(/note: skipped 2 unusable file\(s\)/, result.err)
       assert_match(/\A<!doctype html>/, result.out)
-      assert_match(/const EMBED=\{"catalog":/, result.out)
+      assert_kind_of Hash, page_boot(result.out)["embed"]
       assert_match(/A valid concept living among malformed ones\./, result.out, "the files that parse are still baked in")
     end
 

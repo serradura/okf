@@ -50,11 +50,11 @@ class OKF::Server::HubTest < OKF::TestCase
   test "the page carries the other bundles as switch targets (server mode)" do
     get "/b/orders/"
 
-    siblings = JSON.parse(last_response.body[/const SIBLINGS=(\[.*?\]), SELF_SLUG=/m, 1])
+    boot = page_boot(last_response.body)
     # Relative on purpose: every page lives at <prefix>/b/<slug>/, so "../notes/"
     # reaches the sibling whether the hub is at / or mounted under /kb.
-    assert_equal [ { "slug" => "notes", "title" => "Notes", "path" => "../notes/", "default" => false } ], siblings
-    assert_includes last_response.body, %(SELF_SLUG="orders")
+    assert_equal [ { "slug" => "notes", "title" => "Notes", "path" => "../notes/", "default" => false } ], boot["siblings"]
+    assert_equal "orders", boot["selfSlug"]
   end
 
   test "under a mounted prefix, every emitted path carries it" do

@@ -32,3 +32,11 @@ Gemfile.lock
 /test/browser/playwright-report/
 /test/browser/test-results/
 /test/browser/package-lock.json
+
+# The graph page's build toolchain and its output (web/build.rb). Unlike the
+# browser suite's, web/package-lock.json is committed: the build has to come
+# out the same on every machine, and its digest is part of the template's
+# stamp. dist/ is inlined into the template by `rake web:build`, so the
+# template is the one committed copy of it.
+/web/node_modules/
+/web/dist/

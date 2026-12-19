@@ -169,6 +169,27 @@ symptom of a timer racing boot, not noise to route around with a `fixme`.
 `COVERAGE.md` carries the full ranked list and what remains — now chiefly the
 sub-frame periphery, both named camera defects having been closed.
 
+# The pure logic has a faster tier, which replaces no spec
+
+The page's pure helpers live under `web/src/js/lib/`, with no DOM and no page
+state at their top level ([the server](../structure/the-server.md)), so
+`web/test/` runs them under `node:test`: `rake web:test`, in well under a
+second. They are `esc`, the directory functions, and the §5 status and trust
+rules. Every case was mutation-checked against the helper it covers. Like
+this suite it needs node, so it is not in the default task.
+
+Moving the rules into node removed no browser spec, and that was measured
+rather than assumed. A spec that reads a status chip or a box label proves two
+things: the rule, and that the page calls it where it renders. Mutating the
+rule turns both tiers red. Mutating the call site, a card that drops its chip
+or a box labelled with its raw path, leaves `node:test` green and only the
+browser spec red. A spec is redundant only when every mutation it catches,
+something faster catches too. None of these qualified.
+
+A rule whose cases outgrow what a page can show, an edge of `underDir` or a
+malformed `stale_after`, belongs in `web/test`. The browser spec keeps the one
+case that proves the page uses the rule.
+
 # Writing a spec: read the page, then assert
 
 Assertions must be able to fail for a real reason, which here means two things

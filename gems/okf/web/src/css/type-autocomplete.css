@@ -1,0 +1,14 @@
+ /* ── type autocomplete (graph filters + catalog) ── */
+ .combo{position:relative;flex:none;width:170px}
+ .combo input{width:100%;padding-right:26px}
+ .combo .clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);cursor:pointer;width:20px;height:20px;border-radius:6px;display:none;place-items:center;padding:0}
+ .combo .clear svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+ .combo.has .clear{display:grid}
+ .listbox{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:60;margin:0;padding:6px;list-style:none;background:var(--panel);
+  border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);max-height:320px;overflow:auto;animation:pop .13s cubic-bezier(.22,1,.36,1)}
+ .listbox[hidden]{display:none}
+ .opt{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:7px;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap}
+ .opt .sw{width:9px;height:9px;border-radius:50%;flex:none} .opt .c{margin-left:auto;color:var(--faint);font-size:12px}
+ .opt:hover,.opt.active{background:var(--line-2)} .opt.sel{color:var(--accent-ink);font-weight:600}
+ @keyframes pop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+
