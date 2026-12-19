@@ -774,13 +774,23 @@ class OKF::Render::GraphTest < OKF::TestCase
   # every library the page loads. A pin moved without a rebuild, a URL written
   # into the page by hand, and a pin the page no longer loads would each leave
   # the two lists disagreeing, and CI has no node to rebuild with. So the page is
-  # read here, and compared with the manifest both ways.
+  # read here, and compared with the manifest both ways. A browser resolves a
+  # `..` segment before it fetches, spelled `%2e%2e` or with `\` too, so a path
+  # that climbs out of the package loads another: each segment of the file has
+  # to be a plain name.
   test "every CDN script the page loads is a web/package.json dependency, at the version it pins" do
     write("a.md", "---\ntype: Note\ntitle: A\ndescription: d\n---\n\nhi\n")
     html = OKF::Render::Graph.static(OKF::Bundle::Folder.load(@tmpdir), title: "Demo")
     pins = JSON.parse(File.read(File.expand_path("../../../web/package.json", __dir__))).fetch("dependencies", {})
 
-    loaded = html.scan(%r{https://cdn\.jsdelivr\.net/npm/((?:@[^/@]+/)?[^/@]+)@([^/]+)/}).uniq
+    loaded = html.scan(%r{https://cdn\.jsdelivr\.net/[^'"\s]+}).uniq.map do |url|
+      parts = url.match(%r{\Ahttps://cdn\.jsdelivr\.net/npm/((?:@[^/@]+/)?[^/@]+)@([^/]+)/(.+)\z})
+      refute_nil parts, "#{url} is not a jsDelivr npm URL"
+      name, version, file = parts.captures
+      plain = file.split("/").all? { |segment| segment =~ /\A[A-Za-z0-9_.-]+\z/ && !%w[. ..].include?(segment) }
+      assert plain, "#{url}: each segment past #{name}@#{version} has to be a plain name, letters, digits, `.`, `_` and `-`, and not `.` or `..`"
+      [ name, version ]
+    end.uniq
     refute_empty loaded
     loaded.each do |name, version|
       assert_equal version, pins[name], "the page loads #{name}@#{version}; web/package.json pins #{pins[name].inspect}"

@@ -172,9 +172,13 @@ through a planned major upgrade, and the alert is what says one is due
 ([the template's gates](template-gates.md)). A file jsDelivr generates rather than serves from the package is
 refused, because jsDelivr says itself a generated file has no fixed bytes to
 pin: the dagre and cola adapters were two such files until the build refused
-them. The suite takes every jsDelivr URL in the page, however it is loaded, and
-refuses one without an exact version and a digest beside it, or at a version the
-manifest does not pin, and it holds DOMPurify at 3.5.0 or above. `rake web:test`
+them. The suite takes every jsDelivr URL the page spells out, however it is
+loaded, and refuses one without an exact version and a digest beside it, at a
+version the manifest does not pin, or with a path that climbs out of its package,
+which a browser resolves before it fetches. It holds DOMPurify at 3.5.0 or above.
+Those checks read the page as text, so they catch a mistake, not a hostile
+change: a URL spelled another way or assembled at runtime passes them, and review
+is what stops that. `rake web:test`
 recomputes each digest from `node_modules`, and the optional pre-commit hook
 runs it ([the template's gates](template-gates.md)); CI has no node, so there
 only the versions are checked. That the CDN serves the package's own bytes only a browser
