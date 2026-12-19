@@ -31,6 +31,34 @@ module ByDir
       assert_equal 0, validate[:status], validate[:err]
     end
 
+    # Without a locale Ruby hands every non-ASCII ARGV item over as BINARY. A
+    # term compiled from one raised against UTF-8 text, and a filter compared
+    # with one matched nothing — so the user's own accented word, not the
+    # bundle's, has to survive the stripped locale too.
+    test "accented arguments search and filter under a stripped locale" do
+      dir = fixture("unicode-sources")
+
+      [ [ "Métricas" ], [ "-e", "M.tricas — rec" ] ].each do |query|
+        search = bare_locale("search", dir, *query, "--json")
+        assert_equal 0, search[:status], search[:err]
+        assert_equal [ "metricas" ], JSON.parse(search[:out])["matches"].map { |row| row["id"] }
+      end
+
+      [ [ "--type", "Métrica" ], [ "--tag", "métrica-de-receita" ] ].each do |filter|
+        catalog = bare_locale("catalog", dir, *filter, "--json")
+        assert_equal 0, catalog[:status], catalog[:err]
+        assert_equal [ "metricas" ], JSON.parse(catalog[:out])["concepts"].map { |row| row["id"] }, filter.inspect
+      end
+    end
+
+    test "a term that is not UTF-8 is a usage error, not a crash" do
+      search = bare_locale("search", fixture("unicode-sources"), "M\xE9tricas".b)
+
+      assert_equal 2, search[:status]
+      assert_match(/not valid UTF-8/, search[:err])
+      refute_match(/CompatibilityError|from .*\.rb:/, search[:err])
+    end
+
     private
 
     def bare_locale(*argv)

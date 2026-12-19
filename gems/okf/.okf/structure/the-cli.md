@@ -13,7 +13,7 @@ resource: lib/okf/cli.rb
 
 | file | what it owns |
 |---|---|
-| `lib/okf/cli.rb` | the command registry, the dispatcher, plugin discovery, and `okf help` |
+| `lib/okf/cli.rb` | the command registry, the dispatcher, plugin discovery, `okf help`, and reading argv as UTF-8 whatever the locale |
 | `lib/okf/cli/command.rb` | the base every verb inherits: streams, refs, shared flags, printers |
 
 And one file per verb, each registering itself at load:

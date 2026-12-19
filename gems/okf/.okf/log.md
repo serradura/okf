@@ -1,5 +1,13 @@
 # Update Log
 
+## 2026-12-19
+
+* **Fix**: an accented argument works without a UTF-8 locale. Ruby handed it to
+  the [CLI](structure/the-cli.md) as binary, so a [search](capabilities/search.md)
+  term raised against the bundle's text and a `--type` or `--tag` filter matched
+  nothing. The CLI now reads valid UTF-8 as UTF-8 before dispatch, and a search
+  term that is not UTF-8 is a usage error.
+
 ## 2026-12-02
 
 * **Fix**: the [references inventory](capabilities/read-views.md) has one

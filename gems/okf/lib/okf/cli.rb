@@ -393,7 +393,7 @@ module OKF
     end
 
     def run(argv)
-      argv = argv.dup
+      argv = argv.map { |arg| utf8(arg) }
       # -h/--help is answered wherever a parser sees it — deep inside
       # positional_dir, where returning would only mean "usage error, exit 2".
       # Thrown here instead, so help keeps the contract every other path keeps:
@@ -409,6 +409,18 @@ module OKF
     end
 
     private
+
+    # Without a UTF-8 locale Ruby hands every non-ASCII ARGV item over as BINARY,
+    # and a BINARY term meets UTF-8 bundle text: a search pattern raises on it, a
+    # --type or --tag filter quietly matches nothing. Relabel what is valid UTF-8,
+    # bytes untouched, so a path still opens; anything else stays as given for
+    # the verb to refuse.
+    def utf8(arg)
+      return arg if arg.encoding == Encoding::UTF_8
+
+      relabeled = arg.dup.force_encoding(Encoding::UTF_8)
+      relabeled.valid_encoding? ? relabeled : arg
+    end
 
     # Built-ins answer without a plugin ever being loaded — the scan only
     # happens once a name misses, which is every run of `okf lint` and no run
