@@ -271,9 +271,11 @@ namespace :web do
   end
 
   # The page's pure logic (web/src/js/lib) under node:test, in well under a
-  # second. Needs node but nothing `web:setup` installs. Like the browser
-  # suite, it is not in the default task: the CI matrix carries no node.
-  desc "Run the graph page's unit tests (web/test, node:test)"
+  # second, and the check that each CDN digest in the template is the sha384 of
+  # the file the installed package publishes, which needs `web:setup` and fails
+  # without it. Like the browser suite, it is not in the default task: the CI
+  # matrix carries no node.
+  desc "Run the graph page's unit tests and check its CDN digests against node_modules (web/test, node:test)"
   task :test do
     Dir.chdir(WEB_DIR) { sh "node --test 'test/*.test.js'" }
   end

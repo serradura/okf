@@ -162,10 +162,21 @@ so whoever could publish a version, or answer for the CDN, ran code in a page
 holding every body and, on the hub, the per-boot token that writes the registry.
 The cost is that a pin no longer picks up a fix by itself: the `dompurify@3` tag
 had already moved past GHSA-hrxw-jjj6-2g2j when a pin was first chosen below it.
-The suite takes every jsDelivr URL in the page, however it is loaded, and
-refuses one without an exact version and a digest beside it, and it holds
-DOMPurify at 3.5.0 or above. Nothing in the suite checks that a digest is
-*right*: only a browser does that, so only the browser suite does.
+So the pins live where npm sees them. Each script is one of `web/package.json`'s
+dependencies at one exact version, and the build writes its URL from that pin
+and its digest from the file the installed package publishes. `npm audit` and
+Dependabot see every library the page loads, and moving a pin is one edit and a
+rebuild. A file jsDelivr generates rather than serves from the package is
+refused, because jsDelivr says itself a generated file has no fixed bytes to
+pin: the dagre and cola adapters were two such files until the build refused
+them. The suite takes every jsDelivr URL in the page, however it is loaded, and
+refuses one without an exact version and a digest beside it, or at a version the
+manifest does not pin, and it holds DOMPurify at 3.5.0 or above. `rake web:test`
+recomputes each digest from `node_modules`; CI has no node, so there only the
+versions are checked. That the CDN serves the package's own bytes only a browser
+checks, so only the browser suite does. And a library a script carries inside
+its own file, as Mermaid's carries a DOMPurify, is a copy no pin and no audit
+reaches.
 <!-- rule:okf-pin-cdn-scripts -->
 
 **A Content-Security-Policy narrows where the page reaches.** `okf server` sends

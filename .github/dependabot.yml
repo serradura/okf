@@ -1,0 +1,20 @@
+# The graph page's CDN scripts and its build toolchain. Each of
+# gems/okf/web/package.json's dependencies is a script the page loads from
+# jsDelivr, and the build writes its URL and digest from that pin. So a PR here
+# arrives red on purpose: the template has to be rebuilt (`bundle exec rake
+# web:build`) and committed, and the suite's drift test says so.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /gems/okf/web
+    schedule:
+      interval: weekly
+    # Keep each pin one exact version, as the build requires.
+    versioning-strategy: increase
+    groups:
+      # Cytoscape and the layout engines load as globals that find each other at
+      # runtime, which npm does not check: fcose needs cose-base needs
+      # layout-base, the dagre and cola adapters need dagre and webcola. Bumping
+      # one alone can leave the page loading a pair that no longer fits.
+      cytoscape:
+        patterns: [ "cytoscape", "cytoscape-*", "cose-base", "layout-base", "dagre", "webcola" ]

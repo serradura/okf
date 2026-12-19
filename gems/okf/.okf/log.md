@@ -2,6 +2,21 @@
 
 ## 2026-12-19
 
+* **Change**: `web/package.json` is the manifest of the page's CDN scripts
+  ([the server](structure/the-server.md)). Each of its `dependencies` is one
+  script at one exact version. A part names the package and the file, and the
+  build writes the jsDelivr URL and the digest of the file the installed
+  package publishes, so no version or digest is written by hand, and `npm
+  audit` and Dependabot see every library the page loads. The suite checks
+  each URL's version against the manifest, and `rake web:test` recomputes each
+  digest from `node_modules`
+  ([trust boundary](design/server-trust-boundary.md)).
+* **Fix**: the dagre and cola layouts load files their packages publish. Both
+  pins named a `.min.js` that jsDelivr minifies on request, a file it says
+  should never carry a digest: if jsDelivr generated it again, the browser
+  would refuse the new bytes and the page would fall back to cose. The new build
+  refused both, and the other eleven digests came out of it unchanged.
+
 * **Fix**: an accented argument works without a UTF-8 locale. Ruby handed it to
   the [CLI](structure/the-cli.md) as binary, so a [search](capabilities/search.md)
   term raised against the bundle's text and a `--type` or `--tag` filter matched

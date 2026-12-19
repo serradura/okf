@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "digest"
+require_relative "cdn"
 
 # The graph page's source, and the rules that assemble it and check it.
 #
@@ -9,13 +10,16 @@ require "digest"
 # below. The script is web/src/js, bundled by Vite (web/vite.config.js) into
 # web/dist/page.js and inlined between the two halves. One ERB comment after the
 # doctype says so and stamps two digests: of the sources the script was built
-# from, and of the script as inlined. An ERB comment renders as nothing.
+# from, and of the script as inlined. It also records the URL and digest of
+# each CDN script the markup loads (web/cdn.rb). An ERB comment renders as
+# nothing.
 #
 # Building needs node (`bundle exec rake web:build`). Checking does not:
-# #problems rebuilds the shell from its parts, re-digests the inlined script
-# against its stamp and the sources against theirs. So the suite and `rake
-# build` catch a template edited in place and a part edited without a rebuild
-# on a machine with no JavaScript toolchain at all — CI's, for one.
+# #problems rebuilds the shell from its parts and the stamp's record,
+# re-digests the inlined script against its stamp and the sources against
+# theirs. So the suite and `rake build` catch a template edited in place and a
+# part edited without a rebuild on a machine with no JavaScript toolchain at
+# all — CI's, for one.
 #
 # Nothing here ships: the gemspec rejects web/. The Rakefile and the suite load
 # it, so it holds to the gem's 2.4 floor.
@@ -46,21 +50,23 @@ module WebSources
   # its configuration. A change to either can change the bundle.
   BUILD_INPUTS = %w[package.json package-lock.json vite.config.js plugins.js].freeze
 
-  STAMPED = / sources:([0-9a-f]{64}) script:([0-9a-f]{64}) %>/.freeze
+  STAMPED = / sources:([0-9a-f]{64}) script:([0-9a-f]{64})((?: cdn:\S+)*) %>/.freeze
 
   # The template, as bytes, from the shell parts and the script Vite built.
   # `<%` in the script is written `<%%`, ERB's literal, so no byte of it is
-  # ever read as a tag.
-  def self.build(script = File.binread(SCRIPT))
+  # ever read as a tag. +cdn+ answers a CDN marker's path with its URL and
+  # digest (CDN.script).
+  def self.build(script = File.binread(SCRIPT), cdn: CDN.method(:script))
     listing = shell_listing
     raise listing.join("; ") unless listing.empty?
     raise "the built script contains a closing script tag" if script.downcase.include?("</script")
 
-    inlined = script.gsub("<%", "<%%")
-    before, after = shell
+    inlined = CDN.fill(script, CDN.lookup(cdn)).gsub("<%", "<%%")
+    markup = CDN.lookup(cdn)
+    before, after = shell(markup)
     raise "#{BEFORE_SCRIPT.first} must open with #{DOCTYPE}" unless before.start_with?(DOCTYPE)
 
-    head(before, sources_digest, digest(inlined)) + inlined + after
+    head(before, sources_digest, digest(inlined), CDN.record(markup)) + inlined + after
   end
 
   # Every way the template differs from what web/src builds, as messages, or
@@ -72,9 +78,9 @@ module WebSources
     stamp = template.match(STAMPED)
     return [ "template.html.erb carries no build stamp: run `bundle exec rake web:build`" ] unless stamp
 
-    stamped_sources, stamped_script = stamp.captures
-    before, after = shell
-    expected = head(before, stamped_sources, stamped_script)
+    stamped_sources, stamped_script, record = stamp.captures
+    before, after = shell(CDN.recorded(record))
+    expected = head(before, stamped_sources, stamped_script, record)
     unless template.start_with?(expected) && template.end_with?(after) && template.length >= expected.length + after.length
       line = first_difference(expected, template[0, expected.length]) || "after the script"
       return [ "the markup or styles in template.html.erb differ from web/src, first at line #{line}: " \
@@ -126,16 +132,18 @@ module WebSources
     index && (index + 1)
   end
 
-  # ASCII only: the stamp is spliced into bytes.
-  def self.head(before, sources, script)
+  # ASCII only: the stamp is spliced into bytes. +record+ is CDN.record's.
+  def self.head(before, sources, script, record)
     stamp = "<%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here " \
-            "is overwritten, and the suite fails until it is. sources:#{sources} script:#{script} %>"
+            "is overwritten, and the suite fails until it is. sources:#{sources} script:#{script}#{record} %>"
     before.sub(DOCTYPE, DOCTYPE + stamp)
   end
   private_class_method :head
 
-  def self.shell
-    [ BEFORE_SCRIPT, AFTER_SCRIPT ].map { |parts| parts.map { |part| File.binread(File.join(ROOT, part)) }.join }
+  # The markup and styles around the script, each CDN marker filled from
+  # +scripts+.
+  def self.shell(scripts)
+    [ BEFORE_SCRIPT, AFTER_SCRIPT ].map { |parts| CDN.fill(parts.map { |part| File.binread(File.join(ROOT, part)) }.join, scripts) }
   end
   private_class_method :shell
 

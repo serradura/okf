@@ -2,7 +2,7 @@
 import { isDark } from "./payload.js";
 import { loadScript } from "okf:core";
 export let _mermaid=null;
-export function loadMermaid(){return _mermaid||(_mermaid=loadScript('https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js','sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2').then(()=>{window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'});return window.mermaid;}));}
+export function loadMermaid(){return _mermaid||(_mermaid=loadScript('okf-cdn:mermaid/dist/mermaid.min.js','okf-sri').then(()=>{window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'});return window.mermaid;}));}
 export let mermaidSeq=0;
 export function processMermaid(el){const blocks=[...el.querySelectorAll('code.language-mermaid')];if(!blocks.length)return;
  loadMermaid().then(m=>{const nodes=[];blocks.forEach(b=>{const pre=b.closest('pre');const d=document.createElement('div');

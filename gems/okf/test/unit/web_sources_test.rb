@@ -41,7 +41,7 @@ class OKF::WebSourcesTest < OKF::TestCase
   # The template is ERB, so a script that says `<%` would open a tag. It is
   # written `<%%`, ERB's literal, and renders as the `<%` the source wrote.
   test "a script that says <% reaches the page as written, not as an ERB tag" do
-    template = WebSources.build("const s='<%= 1 %>';\n")
+    template = WebSources.build("const s='<%= 1 %>';\n", cdn: STAND_IN)
 
     assert_includes template, "const s='<%%= 1 %>';"
     assert_includes ERB.new(template.sub(/<%# Built from.*?%>/m, "")).src, "const s='<%= 1 %>';"
@@ -77,9 +77,86 @@ class OKF::WebSourcesTest < OKF::TestCase
     assert_empty tagged
   end
 
+  CDN = WebSources::CDN
+
+  # Stands in for node_modules: every package at 1.0.0, its digest the path.
+  STAND_IN = lambda do |path|
+    name, file = path.match(%r{\A((?:@[^/]+/)?[^/]+)/(.+)\z}).captures
+    [ "#{CDN::URL}#{name}@1.0.0/#{file}", "sha384-#{path}" ]
+  end
+
+  # A part names a CDN script by package and file, with a placeholder where the
+  # digest goes, in the shape the output takes. The build writes the pinned URL
+  # and the digest in their place, and both shapes the page uses keep their own.
+  test "a CDN marker pair becomes the pinned URL and its digest, in a script and in a script tag" do
+    js = CDN.fill("loadScript('okf-cdn:a/a.js','okf-sri');[[\"okf-cdn:b/b.js\", \"okf-sri\"]]", CDN.lookup(STAND_IN))
+    html = CDN.fill(%(<script src="okf-cdn:@s/c/c.js" integrity="okf-sri" crossorigin="anonymous">), CDN.lookup(STAND_IN))
+
+    assert_equal "loadScript('#{CDN::URL}a@1.0.0/a.js','sha384-a/a.js');[[\"#{CDN::URL}b@1.0.0/b.js\", \"sha384-b/b.js\"]]", js
+    assert_equal %(<script src="#{CDN::URL}@s/c@1.0.0/c.js" integrity="sha384-@s/c/c.js" crossorigin="anonymous">), html
+  end
+
+  # Half a pair would ship a URL with no digest, or a digest placeholder with no
+  # URL; neither is left for the browser to find.
+  test "a CDN marker without its pair is refused" do
+    [ "loadScript('okf-cdn:a/a.js')", "s.src='okf-cdn:a/a.js';s.integrity='okf-sri'", %(<script integrity="okf-sri">) ].each do |part|
+      error = assert_raises(RuntimeError) { CDN.fill(part, CDN.lookup(STAND_IN)) }
+      assert_match(/without its pair/, error.message)
+    end
+  end
+
+  test "a CDN script is the installed package's own file, at its pin, by digest" do
+    with_modules("x" => "1.0.0") do |modules|
+      url, integrity = CDN.script("x/dist/x.js", manifest: manifest("x" => "1.0.0"), modules: modules)
+
+      assert_equal "#{CDN::URL}x@1.0.0/dist/x.js", url
+      assert_equal "sha384-9VVp3nSBsVrUZPURMWWvI6lp0roipOf+uLoLv1BcCRB0lVJYur8Idsf23rCW5d1N", integrity
+    end
+  end
+
+  test "a CDN script the manifest does not pin exactly, or node_modules does not hold, is refused" do
+    with_modules("x" => "1.0.0") do |modules|
+      {
+        [ "x/dist/x.js", { "y" => "1.0.0" } ] => /do not pin/,
+        [ "x/dist/x.js", { "x" => "^1.0.0" } ] => /one exact version/,
+        [ "x/dist/x.js", { "x" => "1.0.1" } ] => /node_modules has x@1.0.0/,
+        [ "x/dist/x.min.js", { "x" => "1.0.0" } ] => /publishes no dist\/x\.min\.js/,
+        [ "x/../x/dist/x.js", { "x" => "1.0.0" } ] => /not <package>\/<file>/
+      }.each do |(path, pins), message|
+        error = assert_raises(RuntimeError) { CDN.script(path, manifest: manifest(pins), modules: modules) }
+        assert_match message, error.message
+      end
+    end
+  end
+
+  # The shell is rebuilt without node, so the digests in its <script> tags come
+  # from the stamp's record of them; a digest edited in the markup, or dropped
+  # from the record, leaves the two disagreeing.
+  test "a CDN digest edited in the template's markup, or missing from its stamp, is caught" do
+    edited = current.sub(/(<script src="https:[^"]+" integrity="sha384-)./) { "#{Regexp.last_match(1)}!" }
+    unrecorded = current.sub(/ cdn:\S+/, "")
+
+    [ edited, unrecorded ].each { |template| assert_match(/markup or styles .* line \d+/, WebSources.problems(template).join) }
+  end
+
   private
 
   def current
     File.binread(WebSources::TARGET)
+  end
+
+  def manifest(pins)
+    JSON.generate("dependencies" => pins)
+  end
+
+  def with_modules(installed)
+    Dir.mktmpdir("okf-web-modules") do |modules|
+      installed.each do |name, version|
+        FileUtils.mkdir_p(File.join(modules, name, "dist"))
+        File.write(File.join(modules, name, "package.json"), JSON.generate("version" => version))
+        File.write(File.join(modules, name, "dist", "#{name}.js"), "window.x=1;\n")
+      end
+      yield modules
+    end
   end
 end

@@ -769,6 +769,25 @@ class OKF::Render::GraphTest < OKF::TestCase
       "DOMPurify #{pinned} is below 3.5.0, the fix for GHSA-hrxw-jjj6-2g2j"
   end
 
+  # web/package.json's dependencies are the page's CDN scripts: the build makes
+  # each URL from a pin there, so `npm outdated`, `npm audit` and Dependabot see
+  # every library the page loads. A pin moved without a rebuild, a URL written
+  # into the page by hand, and a pin the page no longer loads would each leave
+  # the two lists disagreeing, and CI has no node to rebuild with. So the page is
+  # read here, and compared with the manifest both ways.
+  test "every CDN script the page loads is a web/package.json dependency, at the version it pins" do
+    write("a.md", "---\ntype: Note\ntitle: A\ndescription: d\n---\n\nhi\n")
+    html = OKF::Render::Graph.static(OKF::Bundle::Folder.load(@tmpdir), title: "Demo")
+    pins = JSON.parse(File.read(File.expand_path("../../../web/package.json", __dir__))).fetch("dependencies", {})
+
+    loaded = html.scan(%r{https://cdn\.jsdelivr\.net/npm/((?:@[^/@]+/)?[^/@]+)@([^/]+)/}).uniq
+    refute_empty loaded
+    loaded.each do |name, version|
+      assert_equal version, pins[name], "the page loads #{name}@#{version}; web/package.json pins #{pins[name].inspect}"
+    end
+    assert_equal pins.keys.sort, loaded.map(&:first).uniq.sort, "web/package.json pins what the page does not load"
+  end
+
   # A CSP delivered by <meta> governs only what the parser meets after it. A
   # baked page has no header, so a script or stylesheet above the meta runs
   # outside the policy that `okf render` promises.

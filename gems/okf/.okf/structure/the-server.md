@@ -121,22 +121,39 @@ and ERB stays in the html parts, where the markup needs it. No JS part may
 contain `</script`, and no CSS part `</style`, not even in a comment: the HTML
 parser would end the element there.
 
+No part names a CDN script's version or digest. A part names the package and
+the file, `'okf-cdn:mermaid/dist/mermaid.min.js','okf-sri'` in a script and
+`src="okf-cdn:…" integrity="okf-sri"` in a `<script>` tag, a pair in the shape
+of its output. `web/package.json`'s `dependencies` pin each package to one
+exact version, and the build (`web/cdn.rb`) writes the jsDelivr URL and the
+`sha384` of the file the installed package publishes. It refuses half a pair, a package the
+manifest does not pin exactly, a `node_modules` at another version, and a file
+the package does not publish. Why the pins live there is the
+[trust boundary](../design/server-trust-boundary.md)'s.
+
 Edit a part, run `bundle exec rake web:build`, commit both. Building needs node
-(`bundle exec rake web:setup` installs Vite once, exactly as the committed
-`web/package-lock.json` pins it). The gem's `mise.toml` pins which node, the
-latest LTS line; `web/package.json`'s `engines` repeats Vite's own floor for a
-machine without mise, and npm only warns below it. **Checking does not.** The built file carries
-one ERB comment that says it was built and stamps two digests: of what the
-script was built from (`web/src/js`, `package.json`, the lockfile,
-`vite.config.js`, `plugins.js`) and of the script as inlined. An ERB comment renders as
-nothing. `test/unit/web_sources_test.rb` and `rake web:verify` rebuild the
-shell from its parts and re-digest both, so they name each way of drifting
+(`bundle exec rake web:setup` installs Vite and the page's CDN libraries once,
+exactly as the committed `web/package-lock.json` pins them). The gem's
+`mise.toml` pins which node, the latest LTS line; `web/package.json`'s
+`engines` repeats Vite's own floor for a machine without mise, and npm only
+warns below it. **Checking does not.** The built file carries one ERB comment
+that says it was built and stamps two digests: of what the script was built
+from (`web/src/js`, `package.json`, the lockfile, `vite.config.js`,
+`plugins.js`) and of the script as inlined. It also records the URL and digest
+of each CDN script the markup loads, the only bytes of the shell that cannot be
+rebuilt without `node_modules`. An ERB comment renders as nothing.
+`test/unit/web_sources_test.rb` and `rake web:verify` rebuild the shell from its
+parts and those records and re-digest both, so they name each way of drifting
 without a JavaScript toolchain:
 
 * the markup or styles in the template differ from their parts;
 * the script differs from its stamp, so it was edited in place;
 * the sources differ from theirs, so a part changed without a rebuild;
+* the stamp records no digest for a CDN script the markup loads;
 * a part is not listed, or breaks either rule above.
+
+`rake web:test` recomputes each CDN digest from `node_modules`, and fails
+without it.
 
 `rake build` depends on `web:verify`, so a drifted template cannot be released.
 `<%` in the script is written `<%%`, ERB's literal, and a built script that
