@@ -690,6 +690,20 @@ class OKF::Render::GraphTest < OKF::TestCase
     assert_equal expected_meta_csp, meta_csp
   end
 
+  # DOMPurify is the page's XSS defense, and a pin no longer picks up its fixes
+  # the way the old `@3` tag did. GHSA-hrxw-jjj6-2g2j (high) affects < 3.5.0.
+  # The page does not set SAFE_FOR_TEMPLATES, the option it needs, so it was not
+  # exploitable here; the floor keeps a pin from moving back below the fix.
+  test "DOMPurify is pinned at or above 3.5.0" do
+    write("a.md", "---\ntype: Note\ntitle: A\ndescription: d\n---\n\nhi\n")
+    html = OKF::Render::Graph.static(OKF::Bundle::Folder.load(@tmpdir), title: "Demo")
+
+    pinned = html[%r{cdn\.jsdelivr\.net/npm/dompurify@(\d+\.\d+\.\d+)/}, 1]
+    refute_nil pinned, "the page loads no version-pinned DOMPurify"
+    assert_operator Gem::Version.new(pinned), :>=, Gem::Version.new("3.5.0"),
+      "DOMPurify #{pinned} is below 3.5.0, the fix for GHSA-hrxw-jjj6-2g2j"
+  end
+
   # A CSP delivered by <meta> governs only what the parser meets after it. A
   # baked page has no header, so a script or stylesheet above the meta runs
   # outside the policy that `okf render` promises.
