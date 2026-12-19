@@ -6,7 +6,9 @@
   the [CLI](structure/the-cli.md) as binary, so a [search](capabilities/search.md)
   term raised against the bundle's text and a `--type` or `--tag` filter matched
   nothing. The CLI now reads valid UTF-8 as UTF-8 before dispatch, and a search
-  term that is not UTF-8 is a usage error.
+  term that is not UTF-8 is a usage error. The same reaches a bundle path with
+  an accent, and an invalid argument under a UTF-8 locale, which crashed
+  OptionParser in every verb.
 
 ## 2026-12-02
 

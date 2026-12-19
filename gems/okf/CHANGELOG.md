@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   matched nothing without saying so. The CLI now treats valid UTF-8 arguments
   as UTF-8 before any verb reads them. A search term whose bytes are not UTF-8
   is a usage error (exit 2) instead of a crash.
+- **A bundle in an accented folder opens when the shell sets no locale.** Its
+  path arrived as binary too, and `lint`, `validate`, `search`, `catalog` and
+  the other verbs failed with exit 1 on `métricas-ção/`.
+- **An argument whose bytes are not UTF-8 no longer crashes under a UTF-8
+  locale.** OptionParser raised `ArgumentError` on it in every verb. The CLI
+  passes it on as binary, so it is a usage error or matches nothing.
 
 ## [2.2.1] - 2026-12-02
 

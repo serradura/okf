@@ -59,11 +59,37 @@ module ByDir
       refute_match(/CompatibilityError|from .*\.rb:/, search[:err])
     end
 
+    # The bundle's own path is an argument too: an accented folder arrived as
+    # BINARY and met the UTF-8 paths read back from disk.
+    test "a bundle in an accented folder reads under a stripped locale" do
+      dir = File.join(@out_dir, "métricas-ção")
+      FileUtils.cp_r(fixture("unicode-sources"), dir)
+
+      lint = bare_locale("lint", dir)
+      assert_equal 0, lint[:status], lint[:err]
+
+      search = bare_locale("search", dir, "receita", "--json")
+      assert_equal 0, search[:status], search[:err]
+      assert_equal [ "metricas" ], JSON.parse(search[:out])["matches"].map { |row| row["id"] }
+    end
+
+    # Under a UTF-8 locale a Latin-1 byte arrives labeled UTF-8, only invalid,
+    # and OptionParser raised on it before any verb ran.
+    test "an argument that is not UTF-8 is a usage error under a UTF-8 locale too" do
+      search = bare_locale("search", fixture("unicode-sources"), "M\xE9tricas".b, locale: "en_US.UTF-8")
+      assert_equal 2, search[:status]
+      assert_match(/not valid UTF-8/, search[:err])
+
+      lint = bare_locale("lint", "M\xE9tricas".b, locale: "en_US.UTF-8")
+      assert_equal 2, lint[:status]
+      refute_includes lint[:err].b, "ArgumentError"
+    end
+
     private
 
-    def bare_locale(*argv)
+    def bare_locale(*argv, locale: nil)
       gem_root = File.expand_path("../../../..", __dir__)
-      env = { "LANG" => nil, "LC_ALL" => nil, "LC_CTYPE" => nil }
+      env = { "LANG" => locale, "LC_ALL" => nil, "LC_CTYPE" => nil }
       out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", File.join(gem_root, "lib"),
         File.join(gem_root, "exe", "okf"), *argv)
       { out: out, err: err, status: status.exitstatus }

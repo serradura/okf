@@ -413,13 +413,14 @@ module OKF
     # Without a UTF-8 locale Ruby hands every non-ASCII ARGV item over as BINARY,
     # and a BINARY term meets UTF-8 bundle text: a search pattern raises on it, a
     # --type or --tag filter quietly matches nothing. Relabel what is valid UTF-8,
-    # bytes untouched, so a path still opens; anything else stays as given for
-    # the verb to refuse.
+    # bytes untouched, so a path still opens. Anything else goes on as BINARY —
+    # under a UTF-8 locale it arrives labeled UTF-8 yet invalid, which
+    # OptionParser's own regexps raise on before any verb could refuse it.
     def utf8(arg)
-      return arg if arg.encoding == Encoding::UTF_8
+      return arg if arg.encoding == Encoding::UTF_8 && arg.valid_encoding?
 
       relabeled = arg.dup.force_encoding(Encoding::UTF_8)
-      relabeled.valid_encoding? ? relabeled : arg
+      relabeled.valid_encoding? ? relabeled : relabeled.force_encoding(Encoding::BINARY)
     end
 
     # Built-ins answer without a plugin ever being loaded — the scan only
