@@ -12,6 +12,12 @@
 * **Fix**: the [registry](registry.md) labels its paths UTF-8 when their bytes
   are, so an unknown accented `@ref` under an accented `$OKF_HOME` prints "not a
   registered bundle" instead of raising.
+* **Change**: the [server trust boundary](design/server-trust-boundary.md) gains
+  a fourth boundary, what the browser itself refuses. Every CDN script the page
+  names is pinned to an exact version and checked against a `sha384` digest, and
+  the server and `okf render` send one Content-Security-Policy, so an image a
+  body names from another host no longer shows. Its two limits, `'unsafe-inline'`
+  and all of jsDelivr allowed, are named there.
 
 ## 2026-12-02
 
