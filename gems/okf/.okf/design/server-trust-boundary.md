@@ -1,9 +1,9 @@
 ---
 type: Constraint
 title: The server trust boundary
-description: The trust boundary for serving a bundle you may not fully trust — both XSS paths into the page are closed, the registry write routes carry their own locks, and every read is realpath-contained so a symlinked file cannot escape the bundle root.
+description: The trust boundary for serving a bundle you may not fully trust — both XSS paths into the page are closed, the registry write routes carry their own locks, every read is realpath-contained so a symlinked file cannot escape the bundle root, and the browser refuses an altered CDN script and most outbound reach.
 resource: gems/okf/lib/okf/render/graph/template.html.erb
-tags: [security, server, xss, containment]
+tags: [security, server, xss, containment, csp, sri]
 generated:
   by: human:maintainer
   at: 2026-08-13T12:00:00Z
@@ -14,6 +14,8 @@ sources:
     resource: https://github.com/serradura/okf/blob/main/gems/okf/lib/okf/render/graph/template.html.erb
   - title: gems/okf/lib/okf/safe_read.rb
     resource: https://github.com/serradura/okf/blob/main/gems/okf/lib/okf/safe_read.rb
+  - title: gems/okf/lib/okf/server/app.rb — HTML_CSP and the security headers
+    resource: https://github.com/serradura/okf/blob/main/gems/okf/lib/okf/server/app.rb
 ---
 
 # Overview
@@ -131,14 +133,56 @@ close; the hardlink case is a local, non-portable one, named rather than claimed
 covered, because the obvious guard (reject `st_nlink > 1`) would break a bundle
 on a deduplicating filesystem.
 
+# A fourth boundary: what the browser itself refuses
+
+The guards above live in the page's own code, so they hold only while that code
+is the code the gem shipped. Two browser mechanisms back them from outside it.
+
+**Every CDN script is pinned and integrity-checked.** All thirteen jsDelivr URLs
+the page names, the three loaded at boot and the ten loaded lazily, carry an
+exact version and a `sha384` digest, and the browser refuses a file whose bytes
+differ. A floating tag such as `marked@14` served whatever was published last,
+so whoever could publish a version, or answer for the CDN, ran code in a page
+holding every body and, on the hub, the per-boot token that writes the registry.
+The cost is that a pin no longer picks up a fix by itself: the `dompurify@3` tag
+had already moved past GHSA-hrxw-jjj6-2g2j when a pin was first chosen below it.
+The suite takes every jsDelivr URL in the page, however it is loaded, and
+refuses one without an exact version and a digest beside it, and it holds
+DOMPurify at 3.5.0 or above. Nothing in the suite checks that a digest is
+*right*: only a browser does that, so only the browser suite does.
+<!-- rule:okf-pin-cdn-scripts -->
+
+**A Content-Security-Policy narrows where the page reaches.** `okf server` sends
+it as a header on every HTML response, the hub's included, and `okf render` bakes
+the same policy into a `<meta>` placed first in `<head>`, because a policy
+delivered that way governs only what the parser meets after it; `frame-ancestors`
+is left out of the meta, which cannot carry it. Scripts come from the page and
+`cdn.jsdelivr.net`; `fetch` and XHR stay on the origin; styles and fonts add
+Google Fonts; images are the origin's, `data:` or `blob:`; and no frame may embed
+the page, which keeps the hub's registry controls out of reach of clickjacking.
+Every response also carries `X-Content-Type-Options: nosniff` and
+`Referrer-Policy: no-referrer`; an error raised by Rack or WEBrick themselves
+goes out without them.
+
+Two limits, named rather than claimed covered. `script-src` keeps
+`'unsafe-inline'`, because the page's own script is inline, so the policy does
+not stop an injected script from running; DOMPurify still does that. And it
+allows all of jsDelivr, which serves any npm package and any GitHub repository,
+a gap that matters only once `'unsafe-inline'` is gone. The policy fences what a
+running script can reach, not whether it runs.
+
 # What sanitizing does not cover
 
-DOMPurify removes the code, not the content. The page still fetches and shows the
-links, images, and Mermaid diagrams a body names (Mermaid runs in its `strict`
-mode), and it runs third-party code from a CDN — Cytoscape, marked and DOMPurify
-at boot, with Mermaid, Panzoom, the extra layout engines and
-[MiniSearch](../capabilities/graph-server.md) lazily on first use. Each of those
-is trust extended to the CDN as much as to the bundle; MiniSearch alone is pinned
-to an exact version (`7.2.0`), because it has to *agree* with the Ruby port rather
-than merely work. So the rule is no longer _only serve bundles you trust_ — it is
-the ordinary care you would give any document from a source you do not know.
+DOMPurify removes the code, not the content. The page still follows the links
+and renders the Mermaid diagrams a body names (Mermaid runs in its `strict`
+mode). An image a body names from another host is refused by the policy above:
+a bundle can no longer learn who opened it by planting one, and an externally
+hosted badge or picture no longer shows. The page runs third-party code from a
+CDN, Cytoscape, marked and DOMPurify at boot, with Mermaid, Panzoom, the extra
+layout engines and [MiniSearch](../capabilities/graph-server.md) lazily on first
+use, and each of those is trust extended to the CDN as much as to the bundle.
+The digests narrow that trust to the bytes they were taken from. MiniSearch's
+pin (`7.2.0`) has a second reason, because it has to *agree* with the Ruby port
+rather than merely work. So the rule is no longer _only serve bundles you trust_
+— it is the ordinary care you would give any document from a source you do not
+know.

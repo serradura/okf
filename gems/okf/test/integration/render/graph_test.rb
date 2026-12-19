@@ -659,6 +659,63 @@ class OKF::Render::GraphTest < OKF::TestCase
     refute_includes html, "a &lt;b&gt;bold&lt;/b&gt; claim", "the pre-escaped fragment is not baked"
   end
 
+  test "every CDN script is version-pinned with SRI and the meta CSP matches the static boundary" do
+    require "okf/server/app"
+    write("a.md", "---\ntype: Note\ntitle: A\ndescription: d\n---\n\nhi\n")
+    html = OKF::Render::Graph.static(OKF::Bundle::Folder.load(@tmpdir), title: "Demo")
+
+    head_scripts = html.scan(/<script\s+src="https:\/\/[^"]+"[^>]*>/)
+    refute_empty head_scripts
+    head_scripts.each do |tag|
+      assert_match(/integrity="sha384-[A-Za-z0-9+\/=]+"/, tag, "missing SRI on #{tag}")
+      assert_includes tag, 'crossorigin="anonymous"', "missing crossorigin on #{tag}"
+    end
+
+    # Every CDN URL the page names, however it is loaded: a <script> tag, a
+    # loadScript call, a layout's source list. Matching only the shapes in use
+    # today would let the next loader, written another way, ship without SRI.
+    cdn = html.to_enum(:scan, %r{https://cdn\.jsdelivr\.net/[^'"\s]+}).map do
+      match = Regexp.last_match
+      [ match[0], match.post_match[0, 24] ]
+    end
+    refute_empty cdn
+    cdn.each do |url, after|
+      assert_match(%r{\Ahttps://cdn\.jsdelivr\.net/npm/.+@\d+\.\d+\.\d+/}, url, "unpinned CDN script: #{url}")
+      assert_match(/\A['"](?: integrity="|\s*,\s*')sha384-/, after, "no SRI digest next to #{url}")
+    end
+
+    meta_csp = html[/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/, 1]
+    expected_meta_csp = OKF::Server::App::HTML_CSP.split("; ").reject { |d| d.start_with?("frame-ancestors") }.join("; ")
+    assert_equal expected_meta_csp, meta_csp
+  end
+
+  # DOMPurify is the page's XSS defense, and a pin no longer picks up its fixes
+  # the way the old `@3` tag did. GHSA-hrxw-jjj6-2g2j (high) affects < 3.5.0.
+  # The page does not set SAFE_FOR_TEMPLATES, the option it needs, so it was not
+  # exploitable here; the floor keeps a pin from moving back below the fix.
+  test "DOMPurify is pinned at or above 3.5.0" do
+    write("a.md", "---\ntype: Note\ntitle: A\ndescription: d\n---\n\nhi\n")
+    html = OKF::Render::Graph.static(OKF::Bundle::Folder.load(@tmpdir), title: "Demo")
+
+    pinned = html[%r{cdn\.jsdelivr\.net/npm/dompurify@(\d+\.\d+\.\d+)/}, 1]
+    refute_nil pinned, "the page loads no version-pinned DOMPurify"
+    assert_operator Gem::Version.new(pinned), :>=, Gem::Version.new("3.5.0"),
+      "DOMPurify #{pinned} is below 3.5.0, the fix for GHSA-hrxw-jjj6-2g2j"
+  end
+
+  # A CSP delivered by <meta> governs only what the parser meets after it. A
+  # baked page has no header, so a script or stylesheet above the meta runs
+  # outside the policy that `okf render` promises.
+  test "the CSP meta comes before every script and link in the head" do
+    write("a.md", "---\ntype: Note\ntitle: A\ndescription: d\n---\n\nhi\n")
+    html = OKF::Render::Graph.static(OKF::Bundle::Folder.load(@tmpdir), title: "Demo")
+
+    csp = html.index('http-equiv="Content-Security-Policy"')
+    refute_nil csp, "the page carries no CSP meta"
+    assert_operator csp, :<, html.index("<script"), "a script runs before the CSP meta applies"
+    assert_operator csp, :<, html.index("<link"), "a link loads before the CSP meta applies"
+  end
+
   private
 
   def render(**opts)

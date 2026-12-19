@@ -28,6 +28,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Encoding::CompatibilityError`. Registry paths are now UTF-8 when their bytes
   are.
 
+### Security
+
+- **Every CDN script the graph page loads is pinned and integrity-checked.**
+  `marked`, `dompurify`, `mermaid` and `@panzoom/panzoom` were loaded by
+  floating major tags, and none of the thirteen jsDelivr scripts carried
+  Subresource Integrity, so whoever could publish a version of one of them, or
+  answer for the CDN, ran code in a page holding every concept body and, on the
+  hub, the token that writes the registry. Each is now an exact version with a
+  `sha384` digest the browser checks, the lazy ones included. DOMPurify is
+  pinned at 3.5.1, past GHSA-hrxw-jjj6-2g2j, which did not reach okf: the page
+  never sets the `SAFE_FOR_TEMPLATES` option it needs.
+- **`okf server` and `okf render` send a Content-Security-Policy.** The server
+  sends it as a header on every HTML response, the hub's included, and a baked
+  page carries it in a `<meta>`. It keeps `fetch` and XHR on the origin and
+  refuses framing, which keeps the hub's registry controls out of reach of
+  clickjacking. It also refuses images from other hosts, so a badge or picture
+  a concept body links from elsewhere no longer shows. Every response also
+  sends `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
+
 ## [2.2.1] - 2026-12-02
 
 ### Fixed
