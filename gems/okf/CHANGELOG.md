@@ -14,8 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   passes every non-ASCII argument as binary. `okf search homologação` raised
   `Encoding::CompatibilityError`, and `--type Decisão` or `--tag` with an accent
   matched nothing without saying so. The CLI now treats valid UTF-8 arguments
-  as UTF-8 before any verb reads them. A search term whose bytes are not UTF-8
-  is a usage error (exit 2) instead of a crash.
+  as UTF-8 before any verb reads them. A search term or `@ref` whose bytes are not
+  UTF-8 is a usage error (exit 2) instead of a crash.
 - **A bundle in an accented folder opens when the shell sets no locale.** Its
   path arrived as binary too, and `lint`, `validate`, `search`, `catalog` and
   the other verbs failed with exit 1 on `métricas-ção/`.

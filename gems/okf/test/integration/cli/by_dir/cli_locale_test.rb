@@ -96,6 +96,18 @@ module ByDir
       assert_includes search[:err], "not a registered bundle: @ação in #{home}/registry.json"
     end
 
+    # A ref that is not UTF-8 stays BINARY past the door, while the accented
+    # registry path is UTF-8 — joining them in a message raised.
+    test "a ref that is not UTF-8 is a usage error under an accented OKF_HOME" do
+      env = { "OKF_HOME" => File.join(@out_dir, "hóme"), "OKF_NO_DISCOVERY" => "1" }
+
+      [ [ "search", "@\xE9".b, "receita" ], [ "lint", "@\xE9".b ] ].each do |argv|
+        run = bare_locale(*argv, env: env)
+        assert_equal 2, run[:status], run[:err]
+        assert_match(/not valid UTF-8/, run[:err])
+      end
+    end
+
     private
 
     def bare_locale(*argv, locale: nil, env: {})

@@ -612,6 +612,12 @@ module OKF
           @err.puts "error: #{ALL_REF} is only supported by `okf search` (it names every registered bundle)"
           return nil
         end
+        # The CLI relabels valid UTF-8 at the door; a ref still BINARY would raise
+        # when the message below joins it to a UTF-8 registry path.
+        unless ref.dup.force_encoding(Encoding::UTF_8).valid_encoding?
+          usage_error("#{ref.inspect} is not valid UTF-8")
+          return nil
+        end
         registry = load_registry
         return nil unless registry
 
