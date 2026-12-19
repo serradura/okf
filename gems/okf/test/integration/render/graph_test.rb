@@ -690,6 +690,19 @@ class OKF::Render::GraphTest < OKF::TestCase
     assert_equal expected_meta_csp, meta_csp
   end
 
+  # A CSP delivered by <meta> governs only what the parser meets after it. A
+  # baked page has no header, so a script or stylesheet above the meta runs
+  # outside the policy that `okf render` promises.
+  test "the CSP meta comes before every script and link in the head" do
+    write("a.md", "---\ntype: Note\ntitle: A\ndescription: d\n---\n\nhi\n")
+    html = OKF::Render::Graph.static(OKF::Bundle::Folder.load(@tmpdir), title: "Demo")
+
+    csp = html.index('http-equiv="Content-Security-Policy"')
+    refute_nil csp, "the page carries no CSP meta"
+    assert_operator csp, :<, html.index("<script"), "a script runs before the CSP meta applies"
+    assert_operator csp, :<, html.index("<link"), "a link loads before the CSP meta applies"
+  end
+
   private
 
   def render(**opts)
