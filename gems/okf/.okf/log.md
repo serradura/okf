@@ -9,6 +9,9 @@
   term that is not UTF-8 is a usage error. The same reaches a bundle path with
   an accent, and an invalid argument under a UTF-8 locale, which crashed
   OptionParser in every verb.
+* **Fix**: the [registry](registry.md) labels its paths UTF-8 when their bytes
+  are, so an unknown accented `@ref` under an accented `$OKF_HOME` prints "not a
+  registered bundle" instead of raising.
 
 ## 2026-12-02
 

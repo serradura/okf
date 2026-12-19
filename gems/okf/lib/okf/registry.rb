@@ -118,8 +118,14 @@ module OKF
       # with no HOME) — a bad *argument*, which the CLI must report as a usage
       # error rather than let escape as a backtrace and an exit code that means
       # "failing bundle".
+      #
+      # Without a UTF-8 locale an accented $OKF_HOME, $HOME or cwd comes back
+      # BINARY, and joining it to a UTF-8 ref in a message raises. Relabel what
+      # is valid UTF-8, bytes untouched, as the CLI does for argv.
       def expand(base)
-        File.expand_path(base)
+        expanded = File.expand_path(base)
+        relabeled = expanded.dup.force_encoding(Encoding::UTF_8)
+        relabeled.valid_encoding? ? relabeled : expanded
       rescue ArgumentError => e
         raise OKF::Error, "cannot expand #{base}: #{e.message}"
       end

@@ -85,14 +85,27 @@ module ByDir
       refute_includes lint[:err].b, "ArgumentError"
     end
 
+    # The ref is relabeled UTF-8 at the door, but the registry path comes from
+    # $OKF_HOME, which a stripped locale hands over as BINARY too — and the
+    # "not registered" message joins the two.
+    test "an unknown accented ref under an accented OKF_HOME is reported, not raised" do
+      home = File.join(@out_dir, "hóme")
+      search = bare_locale("search", "@ação", "receita", env: { "OKF_HOME" => home, "OKF_NO_DISCOVERY" => "1" })
+
+      assert_equal 2, search[:status], search[:err]
+      assert_includes search[:err], "not a registered bundle: @ação in #{home}/registry.json"
+    end
+
     private
 
-    def bare_locale(*argv, locale: nil)
+    def bare_locale(*argv, locale: nil, env: {})
       gem_root = File.expand_path("../../../..", __dir__)
-      env = { "LANG" => locale, "LC_ALL" => nil, "LC_CTYPE" => nil }
+      env = env.merge("LANG" => locale, "LC_ALL" => nil, "LC_CTYPE" => nil)
       out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", File.join(gem_root, "lib"),
         File.join(gem_root, "exe", "okf"), *argv)
-      { out: out, err: err, status: status.exitstatus }
+      # Captured output carries the *runner's* default_external — US-ASCII when
+      # the suite itself runs without a locale — while the CLI writes UTF-8.
+      { out: out.force_encoding(Encoding::UTF_8), err: err.force_encoding(Encoding::UTF_8), status: status.exitstatus }
     end
   end
 end

@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An argument whose bytes are not UTF-8 no longer crashes under a UTF-8
   locale.** OptionParser raised `ArgumentError` on it in every verb. The CLI
   passes it on as binary, so it is a usage error or matches nothing.
+- **An unknown accented `@ref` is reported, not raised, under an accented
+  `$OKF_HOME`.** With no locale the registry path arrived as binary, and joining
+  it to the ref in the "not a registered bundle" message raised
+  `Encoding::CompatibilityError`. Registry paths are now UTF-8 when their bytes
+  are.
 
 ## [2.2.1] - 2026-12-02
 

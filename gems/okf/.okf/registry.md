@@ -24,6 +24,11 @@ and the file is per-user, hand-editable, and greppable. It is part of the
 *global* registry; a project can keep its own, discovered from the working
 directory — see [Global by default, project-local by discovery](#global-by-default-project-local-by-discovery).
 
+Every registry path, global or discovered, passes through one expansion, and
+that expansion labels a valid UTF-8 path as UTF-8. Without a UTF-8 locale Ruby
+returns an accented `$OKF_HOME`, `$HOME` or working directory as binary, and an
+error message that joined it to a UTF-8 `@ref` raised instead of printing.
+
 The registry stores *references*, never content. It holds a path, a slug, and a
 title — the bundles themselves stay where they are on disk, owned by the repos
 they document. Nothing is copied, so nothing can go stale except the path itself.
