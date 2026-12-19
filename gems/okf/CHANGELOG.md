@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **An accented argument works when the shell sets no UTF-8 locale.** With
+  `LANG`, `LC_ALL` and `LC_CTYPE` unset, as in the shells agents run, Ruby
+  passes every non-ASCII argument as binary. `okf search homologação` raised
+  `Encoding::CompatibilityError`, and `--type Decisão` or `--tag` with an accent
+  matched nothing without saying so. The CLI now treats valid UTF-8 arguments
+  as UTF-8 before any verb reads them. A search term or `@ref` whose bytes are not
+  UTF-8 is a usage error (exit 2) instead of a crash.
+- **A bundle in an accented folder opens when the shell sets no locale.** Its
+  path arrived as binary too, and `lint`, `validate`, `search`, `catalog` and
+  the other verbs failed with exit 1 on `métricas-ção/`.
+- **An argument whose bytes are not UTF-8 no longer crashes under a UTF-8
+  locale.** OptionParser raised `ArgumentError` on it in every verb. The CLI
+  passes it on as binary, so it is a usage error or matches nothing.
+- **An unknown accented `@ref` is reported, not raised, under an accented
+  `$OKF_HOME`.** With no locale the registry path arrived as binary, and joining
+  it to the ref in the "not a registered bundle" message raised
+  `Encoding::CompatibilityError`. Registry paths are now UTF-8 when their bytes
+  are.
+
 ## [2.2.1] - 2026-12-02
 
 ### Fixed

@@ -1,6 +1,7 @@
 ---
 type: Métrica
 title: Métricas — receita
+tags: [métrica-de-receita]
 description: Receita mensal, com proveniência em títulos não ASCII.
 generated:
   by: human:mantenedor

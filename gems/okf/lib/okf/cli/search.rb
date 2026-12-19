@@ -76,6 +76,11 @@ module OKF
           return 2
         end
 
+        # The CLI relabels valid UTF-8 at the door; what is still not UTF-8 would
+        # raise against the bundle's text, so it is the user's to fix.
+        invalid = terms.find { |term| !term.dup.force_encoding(Encoding::UTF_8).valid_encoding? }
+        return usage_error("#{invalid.inspect} is not valid UTF-8") if invalid
+
         # A non-leading @arg is a literal term by the grammar — say so, since the
         # user may have meant a ref (refs must lead) and would otherwise see only
         # a silent zero-match.

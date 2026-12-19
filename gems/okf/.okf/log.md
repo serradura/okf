@@ -1,5 +1,18 @@
 # Update Log
 
+## 2026-12-19
+
+* **Fix**: an accented argument works without a UTF-8 locale. Ruby handed it to
+  the [CLI](structure/the-cli.md) as binary, so a [search](capabilities/search.md)
+  term raised against the bundle's text and a `--type` or `--tag` filter matched
+  nothing. The CLI now reads valid UTF-8 as UTF-8 before dispatch, and a search
+  term or `@ref` that is not UTF-8 is a usage error. The same reaches a bundle path with
+  an accent, and an invalid argument under a UTF-8 locale, which crashed
+  OptionParser in every verb.
+* **Fix**: the [registry](registry.md) labels its paths UTF-8 when their bytes
+  are, so an unknown accented `@ref` under an accented `$OKF_HOME` prints "not a
+  registered bundle" instead of raising.
+
 ## 2026-12-02
 
 * **Fix**: the [references inventory](capabilities/read-views.md) has one

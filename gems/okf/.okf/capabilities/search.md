@@ -218,7 +218,11 @@ time, so an addon appears in `okf search --help` without the CLI knowing it exis
 filters and `--fields`/`--except` projections shared with the
 [read views](read-views.md) apply unchanged. It is an advisory read: exit `0`
 even with zero matches — only an invalid `--regexp` pattern, `-e` paired with
-`--fuzzy`, or an `--engine` that cannot honour a flag, is a usage error (exit `2`).
+`--fuzzy`, an `--engine` that cannot honour a flag, or a term whose bytes are not
+UTF-8, is a usage error (exit `2`). A term is read as UTF-8 whatever the locale:
+without one Ruby hands an accented argument over as binary, which raised against
+the bundle's text, so the [CLI](../structure/the-cli.md) relabels valid UTF-8
+before any verb sees it.
 
 # One question, every bundle you keep
 
