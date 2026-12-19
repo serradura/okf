@@ -123,7 +123,9 @@ parser would end the element there.
 
 Edit a part, run `bundle exec rake web:build`, commit both. Building needs node
 (`bundle exec rake web:setup` installs Vite once, exactly as the committed
-`web/package-lock.json` pins it). **Checking does not.** The built file carries
+`web/package-lock.json` pins it). The gem's `mise.toml` pins which node, the
+latest LTS line; `web/package.json`'s `engines` repeats Vite's own floor for a
+machine without mise, and npm only warns below it. **Checking does not.** The built file carries
 one ERB comment that says it was built and stamps two digests: of what the
 script was built from (`web/src/js`, `package.json`, the lockfile,
 `vite.config.js`, `plugins.js`) and of the script as inlined. An ERB comment renders as

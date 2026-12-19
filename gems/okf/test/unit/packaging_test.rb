@@ -84,6 +84,14 @@ class OKF::PackagingTest < OKF::TestCase
     assert_includes spec.files, "lib/okf/render/graph/template.html.erb", "the built template is not in spec.files"
   end
 
+  # mise.toml pins the node web/ and test/browser run on. Both of those are
+  # rejected, so the pin is a checkout's too; shipped, it would tell an
+  # installed gem's reader to install a runtime the gem never runs.
+  test "mise.toml does not ship — the node pin is for a checkout" do
+    assert File.file?(File.join(GEM_ROOT, "mise.toml")), "the node pin is missing from the checkout"
+    refute_includes spec.files, "mise.toml", "mise.toml is in spec.files, so the published gem pins a node it never runs"
+  end
+
   private
 
   def spec

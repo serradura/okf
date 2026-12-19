@@ -19,6 +19,14 @@
   body names from another host no longer shows. Its two limits, `'unsafe-inline'`
   and all of jsDelivr allowed, are named there.
 
+* **Change**: the gem pins the node its toolchains run on, in a `mise.toml`
+  that does not ship ([packaging](design/packaging.md)): node 26, the latest
+  LTS line. `web/package.json` declares Vite's own floor in `engines`, for a
+  machine without mise ([the server](structure/the-server.md)). The script
+  built on node 26 is byte-identical to the one built on 25: the `script`
+  digest did not move, and only the `sources` digest did, because
+  `package.json` is one of its inputs.
+
 ## 2026-12-03
 
 * **Change**: the inspector is a module the core imports, so it runs before the

@@ -15,7 +15,7 @@ sources:
 # The list is subtractive
 
 `spec.files` comes from `git ls-files` run with `chdir:` into the gem's own
-directory, minus a reject list: `test/`, `bin/`, `web/`, the Gemfile, the
+directory, minus a reject list: `test/`, `bin/`, `web/`, `mise.toml`, the Gemfile, the
 Rakefile, `.gitignore`, `.rubocop.yml`, `AGENTS.md`, `CLAUDE.md`, and the
 gemspec itself.
 
@@ -26,7 +26,9 @@ template ships under `lib/` and is all the gem reads. Shipping the parts as well
 would put the page in the gem twice, once assembled and once in pieces, and the
 toolchain belongs to a checkout, never to an install.
 `test/unit/packaging_test.rb` pins both halves: `web/` stays out, and the
-template stays in.
+template stays in. `mise.toml` pins the node that toolchain and `test/browser`
+run on, so it is a checkout's too, and the same test file pins that it stays
+out.
 
 Two consequences follow from it being subtractive rather than additive.
 Everything at the repository root is invisible to it, so a new *root* file needs

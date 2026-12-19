@@ -1,0 +1,7 @@
+# The node this gem's two toolchains run on: web/ (Vite, `rake web:build`) and
+# test/browser (Playwright, `rake test:browser`). The latest LTS line, so a
+# checkout builds the template on the node it was built and verified on.
+# web/package.json's `engines` carries Vite's own floor for a machine without
+# mise. Ruby is not pinned: the gem supports 2.4 and up, and CI runs the range.
+[tools]
+node = "26"

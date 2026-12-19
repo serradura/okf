@@ -76,13 +76,14 @@ Gem::Specification.new do |spec|
   # lib/okf/render/graph/template.html.erb is built from, and the pin of the
   # node toolchain that bundles its script. The built template ships and is all
   # the gem reads; the parts would only ship the page twice, and the toolchain
-  # is a checkout's, never an install's.
-  # `test/unit/packaging_test.rb` pins that too.
+  # is a checkout's, never an install's. `mise.toml`, the node that toolchain
+  # and test/browser run on, is a checkout's for the same reason.
+  # `test/unit/packaging_test.rb` pins both.
   gemspec = File.basename(__FILE__)
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
     ls.readlines("\x0", chomp: true).reject do |f|
       (f == gemspec) ||
-        f.start_with?(*%w[bin/ Gemfile Rakefile .gitignore test/ web/ .rubocop.yml AGENTS.md CLAUDE.md])
+        f.start_with?(*%w[bin/ Gemfile Rakefile .gitignore test/ web/ mise.toml .rubocop.yml AGENTS.md CLAUDE.md])
     end
   end
   spec.bindir = "exe"
