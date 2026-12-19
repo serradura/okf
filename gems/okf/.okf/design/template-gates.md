@@ -1,7 +1,7 @@
 ---
 type: Constraint
 title: Three gates keep the template what web/src builds
-description: The suite's drift test is the gate every commit meets, CI's included, with no node; `rake build` refuses a release past it; and an optional pre-commit hook rebuilds and checks the page before a commit exists, failing closed where it cannot.
+description: The suite's drift test is the gate every commit meets, CI's included, with no node; `rake build` refuses a release past it; and an optional pre-commit hook rebuilds and checks the page before a commit exists, failing closed where it cannot. Dependabot's red-by-design pull requests come at most once a month.
 resource: gems/okf/web/hooks/pre-commit
 tags: [build, render, testing, ci]
 generated:
@@ -52,3 +52,21 @@ Two choices make it strict rather than convenient:
 stops running once this one is on. `test/unit/web_pre_commit_test.rb` runs it
 in a scratch repository with stand-ins for node and bundle, so the suite checks
 it without either.
+
+# Dependabot asks once a month
+
+Each Dependabot pull request costs that checkout, a rebuild and a browser run,
+so `.github/dependabot.yml` asks at most once a month, with one group holding
+every package and minor and patch releases only. Replayed against the npm
+releases of the year to 2026-12-19, the first configuration (weekly, one pull
+request per package and one for the Cytoscape family, majors included) would
+have opened or renewed 72 pull requests, 1.4 a week: 27 for marked, 27 for
+Vite, 11 for the Cytoscape family and 7 for Mermaid. The monthly group would
+have opened 8, every one of them for Cytoscape 3.x.
+
+The price is four pins on a major line that no longer releases: marked 14,
+Mermaid 11, the dagre adapter 2 and Vite 7. Only a planned major upgrade moves
+them, and Vite's next one reprints every line of the script
+([the server](../structure/the-server.md)). A fix to one of them usually ships
+only in a later major, so for those four it is the alert, not a pull request,
+that says an upgrade is due ([trust boundary](server-trust-boundary.md)).

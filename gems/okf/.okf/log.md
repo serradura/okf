@@ -14,7 +14,9 @@
   script at one exact version. A part names the package and the file, and the
   build writes the jsDelivr URL and the digest of the file the installed
   package publishes, so no version or digest is written by hand, and `npm
-  audit` and Dependabot see every library the page loads. The suite checks
+  audit` and Dependabot see every library the page loads. Dependabot proposes
+  their minor and patch releases in one pull request a month
+  ([the template's gates](design/template-gates.md)). The suite checks
   each URL's version against the manifest, and `rake web:test` recomputes each
   digest from `node_modules`
   ([trust boundary](design/server-trust-boundary.md)).

@@ -166,7 +166,10 @@ So the pins live where npm sees them. Each script is one of `web/package.json`'s
 dependencies at one exact version, and the build writes its URL from that pin
 and its digest from the file the installed package publishes. `npm audit` and
 Dependabot see every library the page loads, and moving a pin is one edit and a
-rebuild. A file jsDelivr generates rather than serves from the package is
+rebuild. Dependabot proposes the minor and patch moves once a month. marked and
+Mermaid sit on major lines that no longer release, so a fix to either comes
+through a planned major upgrade, and the alert is what says one is due
+([the template's gates](template-gates.md)). A file jsDelivr generates rather than serves from the package is
 refused, because jsDelivr says itself a generated file has no fixed bytes to
 pin: the dagre and cola adapters were two such files until the build refused
 them. The suite takes every jsDelivr URL in the page, however it is loaded, and
