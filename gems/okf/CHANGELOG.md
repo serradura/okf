@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Graph and lint now follow links to files with spaces in their names,
+  written with percent escapes or angle brackets (#52).
+
 - **An accented argument works when the shell sets no UTF-8 locale.** With
   `LANG`, `LC_ALL` and `LC_CTYPE` unset, as in the shells agents run, Ruby
   passes every non-ASCII argument as binary. `okf search homologação` raised

@@ -252,6 +252,15 @@ module OKF
 
     # ── §5.1 provenance: sources, with §13.1's Citations fallback ──
 
+    # File paths written in YAML, before the Markdown citations fallback.
+    def native_sources
+      @native_sources ||= begin
+        native = frontmatter["sources"]
+        entries = native.is_a?(Array) ? native.grep(Hash) : []
+        entries.map { |entry| Markdown::Frontmatter.stringify_keys(entry) }
+      end
+    end
+
     # The materials this concept derives from, as a list of mappings each
     # carrying at least a `resource`. The fallback to a legacy `# Citations`
     # body list fires when the native value yields *zero mappings* — absent,
@@ -428,11 +437,7 @@ module OKF
     end
 
     def compute_sources
-      native = frontmatter["sources"]
-      if native.is_a?(Array)
-        entries = native.grep(Hash)
-        return entries.map { |entry| Markdown::Frontmatter.stringify_keys(entry) } unless entries.empty?
-      end
+      return native_sources unless native_sources.empty?
 
       citation_entries.map do |entry|
         source = {}
