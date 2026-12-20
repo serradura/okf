@@ -186,7 +186,9 @@ held to `web/markup-scripts.json`, which the build commits beside the template
 ([the server](../structure/the-server.md)). That the CDN serves the package's own bytes only a browser
 checks, so only the browser suite does. And a library a script carries inside
 its own file, as Mermaid's carries a DOMPurify, is a copy no pin and no audit
-reaches.
+reaches. The lockfile does list the packages Mermaid is built from, so an alert
+can name one, but a fix that moves only the lockfile changes nothing the page
+loads: the fix arrives in a Mermaid release.
 <!-- rule:okf-pin-cdn-scripts -->
 
 **A Content-Security-Policy narrows where the page reaches.** `okf server` sends
