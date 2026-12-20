@@ -180,8 +180,10 @@ Those checks read the page as text, so they catch a mistake, not a hostile
 change: a URL spelled another way or assembled at runtime passes them, and review
 is what stops that. `rake web:test`
 recomputes each digest from `node_modules`, and the optional pre-commit hook
-runs it ([the template's gates](template-gates.md)); CI has no node, so there
-only the versions are checked. That the CDN serves the package's own bytes only a browser
+runs it ([the template's gates](template-gates.md)). CI has no node, so there
+the versions are checked, and the digests in the markup's `<script>` tags are
+held to `web/markup-scripts.json`, which the build commits beside the template
+([the server](../structure/the-server.md)). That the CDN serves the package's own bytes only a browser
 checks, so only the browser suite does. And a library a script carries inside
 its own file, as Mermaid's carries a DOMPurify, is a copy no pin and no audit
 reaches.

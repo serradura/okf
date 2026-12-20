@@ -11,19 +11,19 @@ module WebSources
   # the build writes the jsDelivr URL and the sha384 of the file the installed
   # package publishes (#script).
   #
-  # The stamp records the URL and digest of each script the markup loads
-  # (#record), because those are the only bytes of the shell that cannot be
-  # rebuilt without node_modules. WebSources.problems fills the markup from
-  # that record (#recorded), so a digest edited in the markup alone reads as a
-  # markup difference. One edited in the record too is the template's word for
-  # itself, as the script's digest is: the suite checks each version and path
-  # against web/package.json, and only `rake web:test` checks a digest.
+  # The build writes the URL and digest of each script the markup loads to
+  # web/markup-scripts.json (MARKUP, #markup), committed beside the template,
+  # because those are the only bytes of the shell that cannot be rebuilt
+  # without node_modules. WebSources.problems fills the markup from that file,
+  # not from anything the template says, so a digest edited in the template
+  # reads as a markup difference wherever else it is edited there too.
   #
   # Like build.rb, this loads in the suite and holds to the gem's 2.4 floor.
   module CDN
     URL = "https://cdn.jsdelivr.net/npm/"
     PACKAGE = File.expand_path("package.json", __dir__)
     MODULES = File.expand_path("node_modules", __dir__)
+    MARKUP = File.expand_path("markup-scripts.json", __dir__)
 
     # The pair keeps the shape of the output, a [url, digest] pair of strings in
     # a script and the src and integrity attributes of a <script> tag, so the
@@ -33,7 +33,6 @@ module WebSources
     JS_PAIR = /(['"])okf-cdn:([^'"]+)\1(\s*,\s*)\1okf-sri\1/.freeze
     HTML_PAIR = /src="okf-cdn:([^"]+)"(\s+)integrity="okf-sri"/.freeze
     HALF_PAIR = /.{0,40}okf-(?:cdn|sri).{0,40}/.freeze
-    RECORD = %r{ cdn:((?:@[^/@]+/)?[^/@]+)@([^/]+)/(\S+?)=(sha384-\S+)}.freeze
 
     # +text+ with each marker pair replaced by the [url, digest] +scripts+ holds
     # for its path. Half a pair left over is refused.
@@ -85,17 +84,10 @@ module WebSources
       [ "#{URL}#{name}@#{version}/#{file}", "sha384-#{[ Digest::SHA384.digest(File.binread(bytes)) ].pack("m0")}" ]
     end
 
-    # The stamp's record of a table: ` cdn:<package>@<version>/<file>=<digest>`
-    # for each script it answered, in the order it was asked. ASCII only.
-    def self.record(scripts)
-      scripts.map { |_path, (url, integrity)| " cdn:#{url[URL.length..-1]}=#{integrity}" }.join
-    end
-
-    # The table a stamp's record describes. A path it does not record is
-    # answered with nothing, so the markup that loads it differs from the
-    # template.
-    def self.recorded(record)
-      record.scan(RECORD).map { |name, version, file, integrity| [ "#{name}/#{file}", [ "#{URL}#{name}@#{version}/#{file}", integrity ] ] }.to_h
+    # web/markup-scripts.json for a table: each path it answered, in the order
+    # it was asked, with its [url, digest] pair.
+    def self.markup(scripts)
+      "#{JSON.pretty_generate(scripts)}\n"
     end
   end
 end

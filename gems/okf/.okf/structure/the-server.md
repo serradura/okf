@@ -139,17 +139,20 @@ exactly as the committed `web/package-lock.json` pins them). The gem's
 warns below it. **Checking does not.** The built file carries one ERB comment
 that says it was built and stamps two digests: of what the script was built
 from (`web/src/js`, `package.json`, the lockfile, `vite.config.js`,
-`plugins.js`) and of the script as inlined. It also records the URL and digest
-of each CDN script the markup loads, the only bytes of the shell that cannot be
-rebuilt without `node_modules`. An ERB comment renders as nothing.
+`plugins.js`) and of the script as inlined. An ERB comment renders as nothing.
+Beside it the build writes `web/markup-scripts.json`, the URL and digest of
+each CDN script the markup loads, the only bytes of the shell that cannot be
+rebuilt without `node_modules`; it is committed with the template, so nothing
+the template says about itself stands in for it.
 `test/unit/web_sources_test.rb` and `rake web:verify` rebuild the shell from its
-parts and those records and re-digest both, so they name each way of drifting
+parts and that file and re-digest both, so they name each way of drifting
 without a JavaScript toolchain:
 
 * the markup or styles in the template differ from their parts;
 * the script differs from its stamp, so it was edited in place;
 * the sources differ from theirs, so a part changed without a rebuild;
-* the stamp records no digest for a CDN script the markup loads;
+* `web/markup-scripts.json` holds no digest, or another one, for a CDN script
+  the markup loads;
 * a part is not listed, or breaks either rule above.
 
 `rake web:test` recomputes each CDN digest from `node_modules`, and fails

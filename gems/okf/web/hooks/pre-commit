@@ -7,7 +7,8 @@
 # gems/okf/web/ or the template built from it. Then it rebuilds the template
 # (`rake web:build`), runs the page's node tests (`rake web:test`, which check
 # each CDN digest against node_modules), and refuses the commit unless the
-# rebuilt template is the one staged.
+# rebuilt template, and web/markup-scripts.json the build writes beside it, are
+# the ones staged.
 #
 # It builds the working tree, not the index, so it first refuses unstaged or
 # untracked changes there, and a file under web/src that git ignores but the
@@ -21,6 +22,7 @@ set -eu
 
 WEB=gems/okf/web
 TEMPLATE=gems/okf/lib/okf/render/graph/template.html.erb
+SCRIPTS=$WEB/markup-scripts.json
 
 refuse() {
   printf 'pre-commit: %s\n' "$1" >&2
@@ -53,3 +55,5 @@ command -v node > /dev/null 2>&1 ||
 
 git diff --quiet -- "$TEMPLATE" ||
   refuse "the rebuilt template is not the one staged: git add $TEMPLATE, then commit again"
+git diff --quiet -- "$SCRIPTS" ||
+  refuse "the rebuilt $SCRIPTS is not the one staged: git add $SCRIPTS, then commit again"

@@ -20,16 +20,18 @@ gates ask that, each where the others cannot.
   of CI and needs no node. It is the only gate that sees a pull request from a
   fork, one Dependabot opens, and a commit made with `--no-verify`, which is why
   it stays in the suite rather than moving to a job of its own. It cannot
-  rebuild, so it compares the template with its stamp, and the stamp with the
+  rebuild, so it compares the template's markup with its parts and
+  `web/markup-scripts.json`, its script with its stamp, and the stamp with the
   sources.
 * **`rake build` depends on `web:verify`**, the same check, so a release cannot
   ship a drifted template even from a machine that skipped the suite.
 * **The pre-commit hook**, `web/hooks/pre-commit`, turned on per clone with
   `git config core.hooksPath gems/okf/web/hooks`, acts when a commit touches
   anything under `web/` or the template. It rebuilds the template, runs
-  `rake web:test`, and refuses the commit unless the rebuilt template is the
-  one staged. It is the one gate that rebuilds, so it catches a drift before
-  the commit exists, and the only one that checks each CDN digest against
+  `rake web:test`, and refuses the commit unless the rebuilt template and
+  `web/markup-scripts.json` are the ones staged. It is the one gate that
+  rebuilds, so it catches a drift before the commit exists, and the only one
+  that checks each CDN digest against
   `node_modules` ([trust boundary](server-trust-boundary.md)).
 
 # The hook is a complement
@@ -42,8 +44,9 @@ checks the commit that carries the rebuilt template.
 Two choices make it strict rather than convenient:
 
 * **It builds the working tree, not the index**, so it first refuses unstaged
-  or untracked changes under `web/` or in the template. The template it compares
-  would otherwise carry edits the commit does not.
+  or untracked changes under `web/` or in the template, and files git ignores
+  under `web/src` but the build reads, any but a dotfile. The template it
+  compares would otherwise carry edits the commit does not.
 * **It fails closed.** With no `node` on the PATH, or a build or node test that
   fails, it refuses. A hook that passed whenever it could not run would turn
   "unchecked" into "checked and fine".

@@ -10,12 +10,12 @@ require_relative "cdn"
 # below. The script is web/src/js, bundled by Vite (web/vite.config.js) into
 # web/dist/page.js and inlined between the two halves. One ERB comment after the
 # doctype says so and stamps two digests: of the sources the script was built
-# from, and of the script as inlined. It also records the URL and digest of
-# each CDN script the markup loads (web/cdn.rb). An ERB comment renders as
-# nothing.
+# from, and of the script as inlined. An ERB comment renders as nothing. The
+# build also writes web/markup-scripts.json, the URL and digest of each CDN
+# script the markup loads (web/cdn.rb).
 #
 # Building needs node (`bundle exec rake web:build`). Checking does not:
-# #problems rebuilds the shell from its parts and the stamp's record,
+# #problems rebuilds the shell from its parts and web/markup-scripts.json,
 # re-digests the inlined script against its stamp and the sources against
 # theirs. So the suite and `rake build` catch a template edited in place and a
 # part edited without a rebuild on a machine with no JavaScript toolchain at
@@ -50,12 +50,12 @@ module WebSources
   # its configuration. A change to either can change the bundle.
   BUILD_INPUTS = %w[package.json package-lock.json vite.config.js plugins.js].freeze
 
-  STAMPED = / sources:([0-9a-f]{64}) script:([0-9a-f]{64})((?: cdn:\S+)*) %>/.freeze
+  STAMPED = / sources:([0-9a-f]{64}) script:([0-9a-f]{64}) %>/.freeze
 
-  # The template, as bytes, from the shell parts and the script Vite built.
-  # `<%` in the script is written `<%%`, ERB's literal, so no byte of it is
-  # ever read as a tag. +cdn+ answers a CDN marker's path with its URL and
-  # digest (CDN.script).
+  # The template, as bytes, from the shell parts and the script Vite built, and
+  # web/markup-scripts.json beside it. `<%` in the script is written `<%%`,
+  # ERB's literal, so no byte of it is ever read as a tag. +cdn+ answers a CDN
+  # marker's path with its URL and digest (CDN.script).
   def self.build(script = File.binread(SCRIPT), cdn: CDN.method(:script))
     listing = shell_listing
     raise listing.join("; ") unless listing.empty?
@@ -66,21 +66,23 @@ module WebSources
     before, after = shell(markup)
     raise "#{BEFORE_SCRIPT.first} must open with #{DOCTYPE}" unless before.start_with?(DOCTYPE)
 
-    head(before, sources_digest, digest(inlined), CDN.record(markup)) + inlined + after
+    [ head(before, sources_digest, digest(inlined)) + inlined + after, CDN.markup(markup) ]
   end
 
   # Every way the template differs from what web/src builds, as messages, or
-  # none. Needs no node. +sources+ is the digest the stamp must carry.
-  def self.problems(template = File.binread(TARGET), sources: sources_digest)
+  # none. Needs no node. +sources+ is the digest the stamp must carry, and
+  # +markup+ the CDN scripts the markup loads: a path it does not hold is
+  # answered with nothing, so the markup that loads it differs.
+  def self.problems(template = File.binread(TARGET), sources: sources_digest, markup: File.binread(CDN::MARKUP))
     listing = shell_listing
     return listing unless listing.empty?
 
     stamp = template.match(STAMPED)
     return [ "template.html.erb carries no build stamp: run `bundle exec rake web:build`" ] unless stamp
 
-    stamped_sources, stamped_script, record = stamp.captures
-    before, after = shell(CDN.recorded(record))
-    expected = head(before, stamped_sources, stamped_script, record)
+    stamped_sources, stamped_script = stamp.captures
+    before, after = shell(JSON.parse(markup))
+    expected = head(before, stamped_sources, stamped_script)
     unless template.start_with?(expected) && template.end_with?(after) && template.length >= expected.length + after.length
       line = first_difference(expected, template[0, expected.length]) || "after the script"
       return [ "the markup or styles in template.html.erb differ from web/src, first at line #{line}: " \
@@ -132,10 +134,10 @@ module WebSources
     index && (index + 1)
   end
 
-  # ASCII only: the stamp is spliced into bytes. +record+ is CDN.record's.
-  def self.head(before, sources, script, record)
+  # ASCII only: the stamp is spliced into bytes.
+  def self.head(before, sources, script)
     stamp = "<%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here " \
-            "is overwritten, and the suite fails until it is. sources:#{sources} script:#{script}#{record} %>"
+            "is overwritten, and the suite fails until it is. sources:#{sources} script:#{script} %>"
     before.sub(DOCTYPE, DOCTYPE + stamp)
   end
   private_class_method :head

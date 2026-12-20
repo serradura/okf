@@ -41,7 +41,7 @@ class OKF::WebSourcesTest < OKF::TestCase
   # The template is ERB, so a script that says `<%` would open a tag. It is
   # written `<%%`, ERB's literal, and renders as the `<%` the source wrote.
   test "a script that says <% reaches the page as written, not as an ERB tag" do
-    template = WebSources.build("const s='<%= 1 %>';\n", cdn: STAND_IN)
+    template = WebSources.build("const s='<%= 1 %>';\n", cdn: STAND_IN).first
 
     assert_includes template, "const s='<%%= 1 %>';"
     assert_includes ERB.new(template.sub(/<%# Built from.*?%>/m, "")).src, "const s='<%= 1 %>';"
@@ -130,13 +130,25 @@ class OKF::WebSourcesTest < OKF::TestCase
   end
 
   # The shell is rebuilt without node, so the digests in its <script> tags come
-  # from the stamp's record of them; a digest edited in the markup, or dropped
-  # from the record, leaves the two disagreeing.
-  test "a CDN digest edited in the template's markup, or missing from its stamp, is caught" do
-    edited = current.sub(/(<script src="https:[^"]+" integrity="sha384-)./) { "#{Regexp.last_match(1)}!" }
-    unrecorded = current.sub(/ cdn:\S+/, "")
+  # from web/markup-scripts.json, which the build writes beside the template.
+  # Nothing the template says stands in for it: a digest changed everywhere the
+  # template states it, or one the file no longer holds, leaves the two
+  # disagreeing.
+  test "a CDN digest changed everywhere in the template, or missing from web/markup-scripts.json, is caught" do
+    digest = current[/<script src="https:[^"]+" integrity="(sha384-[^"]+)"/, 1]
+    edited = current.gsub(digest, "sha384-#{"A" * 64}")
+    dropped = JSON.generate(JSON.parse(File.read(CDN::MARKUP)).reject { |_path, (_url, integrity)| integrity == digest })
 
-    [ edited, unrecorded ].each { |template| assert_match(/markup or styles .* line \d+/, WebSources.problems(template).join) }
+    assert_match(/markup or styles .* line \d+/, WebSources.problems(edited).join)
+    assert_match(/markup or styles .* line \d+/, WebSources.problems(current, markup: dropped).join)
+  end
+
+  # What the build writes beside the template is what the check reads.
+  test "a template and web/markup-scripts.json built together pass the check, and not apart" do
+    template, markup = WebSources.build("const s=1;\n", cdn: STAND_IN)
+
+    assert_empty WebSources.problems(template, markup: markup)
+    refute_empty WebSources.problems(template, markup: "{}")
   end
 
   private

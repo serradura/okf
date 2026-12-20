@@ -79,7 +79,8 @@ ruby -Ilib exe/okf <cmd> <dir>     # the CLI from the checkout, no install
 
 An optional pre-commit hook rebuilds the template and runs `web:test` whenever a
 commit touches `web/` or the template, and refuses the commit if the rebuilt
-template is not staged, or if it cannot check (no node). Turn it on once per
+template or `web/markup-scripts.json` is not staged, or if it cannot check (no
+node). Turn it on once per
 clone, from the repo root:
 
 ```bash

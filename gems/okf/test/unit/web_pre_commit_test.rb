@@ -15,13 +15,14 @@ class OKF::WebPreCommitTest < OKF::TestCase
   GIT = ENV.fetch("PATH").split(File::PATH_SEPARATOR).map { |dir| File.join(dir, "git") }.find { |path| File.executable?(path) }
   TEMPLATE = "gems/okf/lib/okf/render/graph/template.html.erb"
   PART = "gems/okf/web/src/js/a.js"
+  SCRIPTS = "gems/okf/web/markup-scripts.json"
 
   setup do
     @repo = Dir.mktmpdir("okf-pre-commit")
     @bin = Dir.mktmpdir("okf-pre-commit-bin")
     File.symlink(GIT, File.join(@bin, "git"))
     git("init", "-q")
-    { PART => "a\n", TEMPLATE => "built\n", "README" => "r\n" }.each { |path, text| put(path, text) }
+    { PART => "a\n", TEMPLATE => "built\n", SCRIPTS => "{}\n", "README" => "r\n" }.each { |path, text| put(path, text) }
     FileUtils.mkdir_p(File.join(@repo, "gems/okf/web/hooks"))
     FileUtils.cp(HOOK, File.join(@repo, "gems/okf/web/hooks"), preserve: true)
     git("add", "-A")
@@ -85,6 +86,18 @@ class OKF::WebPreCommitTest < OKF::TestCase
     assert_hook(false, /git add #{Regexp.escape(TEMPLATE)}/)
 
     git("add", TEMPLATE)
+    assert_hook(true)
+  end
+
+  # The build writes the markup's CDN scripts beside the template, and the
+  # suite compares the two, so one staged without the other fails in CI.
+  test "a rebuilt web/markup-scripts.json that is not the one staged refuses the commit, and one that is passes" do
+    stand_in("node", "exit 0")
+    stand_in("bundle", %(printf '{"a": 1}\\n' > web/markup-scripts.json))
+    stage(PART, "b\n")
+    assert_hook(false, /git add #{Regexp.escape(SCRIPTS)}/)
+
+    git("add", SCRIPTS)
     assert_hook(true)
   end
 

@@ -5,8 +5,9 @@
 * **Addition**: an optional pre-commit hook, `web/hooks/pre-commit`, turned on per
   clone with `git config core.hooksPath gems/okf/web/hooks`. When a commit
   touches `web/` or the template, it rebuilds the template, runs `rake
-  web:test` and refuses the commit unless the rebuilt template is the one
-  staged. It refuses too when it cannot check. It complements the drift test,
+  web:test` and refuses the commit unless the rebuilt template and
+  `web/markup-scripts.json` are the ones staged. It refuses too when it cannot
+  check. It complements the drift test,
   which stays the gate every commit meets
   ([the template's gates](design/template-gates.md)).
 * **Change**: `web/package.json` is the manifest of the page's CDN scripts
@@ -21,7 +22,10 @@
   each URL's version against the manifest and refuses a path that climbs out of
   its package, and `rake web:test` recomputes each
   digest from `node_modules`
-  ([trust boundary](design/server-trust-boundary.md)).
+  ([trust boundary](design/server-trust-boundary.md)). The digests the
+  markup's `<script>` tags carry are committed in `web/markup-scripts.json`
+  beside the template, so the drift test holds them to a file, as it held
+  them to `head.html` before, not to the template's word for itself.
 * **Fix**: the dagre and cola layouts load files their packages publish. Both
   pins named a `.min.js` that jsDelivr minifies on request, a file it says
   should never carry a digest: if jsDelivr generated it again, the browser

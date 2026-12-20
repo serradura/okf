@@ -249,7 +249,8 @@ task build: "skill:verify"
 
 # The graph page's template is built from web/src (web/build.rb): Vite bundles
 # the script, and the html and css parts go around it. `web:build` needs node
-# and writes the template. `web:verify` needs none, and it and
+# and writes the template, and web/markup-scripts.json beside it: the URL and
+# digest of each CDN script the markup loads. `web:verify` needs none, and it and
 # test/unit/web_sources_test.rb both fail when the template is not what web/src
 # builds. `build` depends on `web:verify` for the reason it depends on
 # `skill:verify`: a release with a drifted template becomes impossible rather
@@ -266,8 +267,10 @@ namespace :web do
     abort "the page's build toolchain is not installed: run `bundle exec rake web:setup`" unless File.directory?(File.join(WEB_DIR, "node_modules"))
 
     Dir.chdir(WEB_DIR) { sh "npx vite build" }
-    File.binwrite(WebSources::TARGET, WebSources.build)
-    puts "template.html.erb built"
+    template, markup = WebSources.build
+    File.binwrite(WebSources::TARGET, template)
+    File.binwrite(WebSources::CDN::MARKUP, markup)
+    puts "template.html.erb and web/markup-scripts.json built"
   end
 
   # The page's pure logic (web/src/js/lib) under node:test, in well under a
