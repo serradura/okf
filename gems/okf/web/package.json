@@ -2,7 +2,7 @@
   "name": "okf-graph-page",
   "private": true,
   "type": "module",
-  "description": "Builds the graph page's script for lib/okf/render/graph/template.html.erb. Not part of the gem; `bundle exec rake web:build` runs it.",
+  "description": "Builds the graph page's script for lib/okf/render/graph/template.html.erb, and pins the CDN scripts the page loads: each of `dependencies` is one, and web/build.rb writes its jsDelivr URL and sha384 digest. Not part of the gem; `bundle exec rake web:build` runs it.",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
@@ -12,5 +12,20 @@
   },
   "devDependencies": {
     "vite": "7.3.8"
+  },
+  "dependencies": {
+    "@panzoom/panzoom": "4.6.2",
+    "cose-base": "2.2.0",
+    "cytoscape": "3.30.2",
+    "cytoscape-cola": "2.5.1",
+    "cytoscape-dagre": "2.5.0",
+    "cytoscape-fcose": "2.2.0",
+    "dagre": "0.8.5",
+    "dompurify": "3.5.1",
+    "layout-base": "2.0.1",
+    "marked": "14.1.4",
+    "mermaid": "11.17.2",
+    "minisearch": "7.2.0",
+    "webcola": "3.4.0"
   }
 }

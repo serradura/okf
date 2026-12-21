@@ -1,4 +1,4 @@
-<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:20b10cbc0c1dbee11f6d2b799c573628deabc0ccc5542e54553b53d6aa0f20ed script:2dcecf61788d4b3b7f10066ec5bdfb93230d27faca130611ec00d812ad1ae54f %><html lang="en"><head><meta charset="utf-8">
+<!doctype html><%# Built from gems/okf/web/src by `rake web:build`. Edit the part there: a change made here is overwritten, and the suite fails until it is. sources:f345d3ba783554fa206d81874b601fc4d3e2f40908a9daf8f4615bd01fa6aa36 script:9b45361088ea480fa89ce51df18ec03e214338ed9dae64f255a028ec8c57f5a3 %><html lang="en"><head><meta charset="utf-8">
 <!-- First in <head>: a CSP delivered by <meta> governs only what follows it. Mirrors
      OKF::Server::App::HTML_CSP without frame-ancestors (invalid in <meta>), so a baked
      `okf render` page keeps the same script/network boundary offline. -->
@@ -1917,11 +1917,13 @@ document.getElementById('filters-reset').onclick=()=>{clearSets();syncFilterChip
 const layoutSel=document.getElementById('layout');
 const LAYOUT_EXT={
  fcose:{srcs:[['https://cdn.jsdelivr.net/npm/layout-base@2.0.1/layout-base.js','sha384-5E2lB9AIGE6LRCnOOSTnZRlYZFZ01iMeN2fw97Z1r4Z/kXALxKw2AC+ZzQqoeDsG'],['https://cdn.jsdelivr.net/npm/cose-base@2.2.0/cose-base.js','sha384-RswRBkrMsPUYpJLbZ1CVA08zbNzAkykE2oGJTujBwfjWNdfxv2WVjLJNqv1LhAOp'],['https://cdn.jsdelivr.net/npm/cytoscape-fcose@2.2.0/cytoscape-fcose.js','sha384-uk5Wbjq1+KqUdHO30w7N7GrEGdzBhaJeW9o/ANF6v9+yx3M/cBmoX51C000JNCUf']],reg:'cytoscapeFcose'},
- dagre:{srcs:[['https://cdn.jsdelivr.net/npm/dagre@0.8.5/dist/dagre.min.js','sha384-2IH3T69EIKYC4c+RXZifZRvaH5SRUdacJW7j6HtE5rQbvLhKKdawxq6vpIzJ7j9M'],['https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.min.js','sha384-EHCdyFVbhtbpgI+4x7ETlZUvJwOkxJublmhTpH114NSk3fqfiUgcLl6pQm8JQwg9']],reg:'cytoscapeDagre'},
- cola:{srcs:[['https://cdn.jsdelivr.net/npm/webcola@3.4.0/WebCola/cola.min.js','sha384-o4yPeUKY7q5q4fuMcFuJWSBJPJgSHtssnfVZvjNRGOEuBwT8zxXnzyGJcy5Ojpeo'],['https://cdn.jsdelivr.net/npm/cytoscape-cola@2.5.1/cytoscape-cola.min.js','sha384-pRiqU+iC8PbMgkJqurjAuor4RP4wCpp80OFOW+3uM9gM9TiyH4I2nWWnHpii03dX']],reg:'cytoscapeCola'}
+ dagre:{srcs:[['https://cdn.jsdelivr.net/npm/dagre@0.8.5/dist/dagre.min.js','sha384-2IH3T69EIKYC4c+RXZifZRvaH5SRUdacJW7j6HtE5rQbvLhKKdawxq6vpIzJ7j9M'],['https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.js','sha384-u69h9ebXeSjlg6q/rb1zKTRAGu/h8deCl0409xpS/QJctMKnc4M9Fzkm01VOQdeF']],reg:'cytoscapeDagre'},
+ cola:{srcs:[['https://cdn.jsdelivr.net/npm/webcola@3.4.0/WebCola/cola.min.js','sha384-o4yPeUKY7q5q4fuMcFuJWSBJPJgSHtssnfVZvjNRGOEuBwT8zxXnzyGJcy5Ojpeo'],['https://cdn.jsdelivr.net/npm/cytoscape-cola@2.5.1/cytoscape-cola.js','sha384-hS0F3AnUYl+EBC3wCT4+d6MKdLR27UlifwZZYJi5oRCNhKA1ptaEWExH6BqyfMeW']],reg:'cytoscapeCola'}
 };
 const loadedExt={};
-/* Lazy-load a pinned CDN script and verify its SRI digest before execution. */
+/* Lazy-load a pinned CDN script and verify its SRI digest before execution.
+   Each caller names the package's file; the build (web/cdn.rb) writes the URL
+   at the version web/package.json pins, and the digest of that file. */
 function loadScript(src,integrity){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(integrity){s.integrity=integrity;s.crossOrigin='anonymous';}s.onload=res;s.onerror=()=>rej(new Error(src));document.head.appendChild(s);});}
 async function ensureLayout(name){const ext=LAYOUT_EXT[name];if(!ext||loadedExt[name])return true;
  try{for(const [src,integrity] of ext.srcs)await loadScript(src,integrity);cytoscape.use(window[ext.reg]);loadedExt[name]=true;return true;}

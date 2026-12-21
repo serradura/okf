@@ -1,0 +1,59 @@
+#!/bin/sh
+# The graph page's pre-commit check. Optional, and turned on per clone:
+#
+#   git config core.hooksPath gems/okf/web/hooks
+#
+# which replaces .git/hooks for that clone. It acts only when a commit touches
+# gems/okf/web/ or the template built from it. Then it rebuilds the template
+# (`rake web:build`), runs the page's node tests (`rake web:test`, which check
+# each CDN digest against node_modules), and refuses the commit unless the
+# rebuilt template, and web/markup-scripts.json the build writes beside it, are
+# the ones staged.
+#
+# It builds the working tree, not the index, so it first refuses unstaged or
+# untracked changes there, and a file under web/src that git ignores but the
+# build reads, any but a dotfile: the template it compares would carry them,
+# and CI's checkout would not. And it
+# refuses rather than pass when it cannot check, with no node or a failing
+# build, because a check that waves a commit through unchecked says it was
+# fine. `git commit --no-verify` skips it; the suite's drift test still runs in
+# CI, and is the gate a commit made that way meets.
+set -eu
+
+WEB=gems/okf/web
+TEMPLATE=gems/okf/lib/okf/render/graph/template.html.erb
+SCRIPTS=$WEB/markup-scripts.json
+
+refuse() {
+  printf 'pre-commit: %s\n' "$1" >&2
+  exit 1
+}
+
+cd "$(git rev-parse --show-toplevel)"
+
+git diff --cached --quiet -- "$WEB" "$TEMPLATE" && exit 0
+
+git diff --quiet -- "$WEB" "$TEMPLATE" ||
+  refuse "unstaged changes under $WEB or in the template: stage or stash them, the hook builds the working tree"
+[ -z "$(git ls-files --others --exclude-standard -- "$WEB")" ] ||
+  refuse "untracked files under $WEB: add or remove them, the hook builds the working tree"
+# Here untracked includes ignored. A dotfile is skipped by its name, as the
+# build skips it: on git 2.20 a pathspec that excludes one lists nothing at all.
+while IFS= read -r path; do
+  case "/$path" in
+    / | */.*) ;;
+    *) refuse "ignored files under $WEB/src: remove them, the build reads them and CI's checkout has none" ;;
+  esac
+done <<EOF
+$(git ls-files --others -- "$WEB/src")
+EOF
+command -v node > /dev/null 2>&1 ||
+  refuse "node is not on PATH, so the graph page cannot be rebuilt and checked: refusing rather than passing it unchecked"
+
+(cd gems/okf && bundle exec rake web:build web:test) ||
+  refuse "rake web:build or web:test failed"
+
+git diff --quiet -- "$TEMPLATE" ||
+  refuse "the rebuilt template is not the one staged: git add $TEMPLATE, then commit again"
+git diff --quiet -- "$SCRIPTS" ||
+  refuse "the rebuilt $SCRIPTS is not the one staged: git add $SCRIPTS, then commit again"

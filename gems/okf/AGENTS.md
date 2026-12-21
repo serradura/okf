@@ -70,12 +70,26 @@ bundle exec rake test:browser      # the graph page in real Chromium (needs brow
 bundle exec rake browser:ui        # the same suite, interactive
 bundle exec rake serve             # the browser fixture bundle, served by hand
 bundle exec rake skill:sync        # regenerate the generated skill copies + version stamp
-bundle exec rake web:setup         # install the page's build toolchain (node, from web/package-lock.json)
+bundle exec rake web:setup         # install the page's build toolchain and CDN libraries (node, from web/package-lock.json)
 bundle exec rake web:build         # rebuild the graph page's template from web/src — edit there, never the template
 bundle exec rake web:verify        # the template is what web/src builds — needs no node
-bundle exec rake web:test          # the page's pure logic (web/src/js/lib) under node:test
+bundle exec rake web:test          # the page's pure logic under node:test, and its CDN digests against node_modules
 ruby -Ilib exe/okf <cmd> <dir>     # the CLI from the checkout, no install
 ```
+
+An optional pre-commit hook rebuilds the template and runs `web:test` whenever a
+commit touches `web/` or the template, and refuses the commit if the rebuilt
+template or `web/markup-scripts.json` is not staged, or if it cannot check (no
+node). Turn it on once per
+clone, from the repo root:
+
+```bash
+git config core.hooksPath gems/okf/web/hooks
+```
+
+That replaces `.git/hooks` for the clone. It complements the suite's drift
+test, which still runs in CI —
+[`.okf/design/template-gates.md`](.okf/design/template-gates.md).
 
 The 2.4 floor, from the repo root because it copies the whole tree:
 

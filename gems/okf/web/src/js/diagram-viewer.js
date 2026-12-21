@@ -1,7 +1,7 @@
 /* ── fullscreen diagram viewer — Panzoom (lazy, like Mermaid): click a rendered
    diagram to inspect it full screen; drag pans, wheel or pinch zooms. ── */
 let _panzoom=null;
-function loadPanzoom(){return _panzoom||(_panzoom=loadScript('https://cdn.jsdelivr.net/npm/@panzoom/panzoom@4.6.2/dist/panzoom.min.js','sha384-irdz3GZoyr9anVd5nSLy63Z39tLtMTNQFFKxhx/KM08C8NkKpZre6M/m4QCUeeB3').then(()=>window.Panzoom));}
+function loadPanzoom(){return _panzoom||(_panzoom=loadScript('okf-cdn:@panzoom/panzoom/dist/panzoom.min.js','okf-sri').then(()=>window.Panzoom));}
 export const dgv=document.getElementById('dgv'),dgvStage=document.getElementById('dgv-stage'),dgvPan=document.getElementById('dgv-pan');
 let dgvPz=null,dgvBack=null,dgvSeq=0;
 function openDiagram(m){const src=m.dataset.src;if(!src||!m.querySelector('svg'))return;

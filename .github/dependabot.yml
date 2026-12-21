@@ -1,0 +1,34 @@
+# The graph page's CDN scripts and its build toolchain. Each of
+# gems/okf/web/package.json's dependencies is a script the page loads from
+# jsDelivr, and the build writes its URL and digest from that pin. So a PR here
+# arrives red on purpose: the template has to be rebuilt (`bundle exec rake
+# web:build`) and committed, and the suite's drift test says so.
+#
+# At most one PR a month, holding every minor and patch release but MiniSearch's,
+# because each PR costs that rebuild and a browser run. A major release is an
+# upgrade to plan, so none is proposed. Security advisories are not on this
+# schedule: Dependabot
+# alerts report them when they are published. The measurement behind this is in
+# gems/okf/.okf/design/template-gates.md.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /gems/okf/web
+    schedule:
+      interval: monthly
+    # Keep each pin one exact version, as the build requires.
+    versioning-strategy: increase
+    ignore:
+      - dependency-name: "*"
+        update-types: [ "version-update:semver-major" ]
+      # MiniSearch moves only with minifts, its Ruby port: the page and the
+      # CLI's index engine rank alike because they run one build, and
+      # graph_test.rb holds the page to it. A PR here could never merge alone.
+      - dependency-name: "minisearch"
+    groups:
+      # One group, so one rebuild. It also keeps together what has to move
+      # together: Cytoscape and the layout engines load as globals that find
+      # each other at runtime, which npm does not check (fcose needs cose-base
+      # needs layout-base, the dagre and cola adapters need dagre and webcola).
+      graph-page:
+        patterns: [ "*" ]

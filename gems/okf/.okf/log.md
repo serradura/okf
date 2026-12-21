@@ -2,6 +2,36 @@
 
 ## 2026-12-19
 
+* **Addition**: an optional pre-commit hook, `web/hooks/pre-commit`, turned on per
+  clone with `git config core.hooksPath gems/okf/web/hooks`. When a commit
+  touches `web/` or the template, it rebuilds the template, runs `rake
+  web:test` and refuses the commit unless the rebuilt template and
+  `web/markup-scripts.json` are the ones staged. It refuses too when it cannot
+  check. It complements the drift test,
+  which stays the gate every commit meets
+  ([the template's gates](design/template-gates.md)).
+* **Change**: `web/package.json` is the manifest of the page's CDN scripts
+  ([the server](structure/the-server.md)). Each of its `dependencies` is one
+  script at one exact version. A part names the package and the file, and the
+  build writes the jsDelivr URL and the digest of the file the installed
+  package publishes, so no version or digest is written by hand, and `npm
+  audit` and Dependabot see every library the page loads. Dependabot proposes
+  their minor and patch releases in one pull request a month, MiniSearch's
+  aside, which moves with minifts
+  ([the template's gates](design/template-gates.md)). The suite checks
+  each URL's version against the manifest and refuses a path that climbs out of
+  its package, and `rake web:test` recomputes each
+  digest from `node_modules`
+  ([trust boundary](design/server-trust-boundary.md)). The digests the
+  markup's `<script>` tags carry are committed in `web/markup-scripts.json`
+  beside the template, so the drift test holds them to a file, as it held
+  them to `head.html` before, not to the template's word for itself.
+* **Fix**: the dagre and cola layouts load files their packages publish. Both
+  pins named a `.min.js` that jsDelivr minifies on request, a file it says
+  should never carry a digest: if jsDelivr generated it again, the browser
+  would refuse the new bytes and the page would fall back to cose. The new build
+  refused both, and the other eleven digests came out of it unchanged.
+
 * **Fix**: an accented argument works without a UTF-8 locale. Ruby handed it to
   the [CLI](structure/the-cli.md) as binary, so a [search](capabilities/search.md)
   term raised against the bundle's text and a `--type` or `--tag` filter matched

@@ -38,7 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hub, the token that writes the registry. Each is now an exact version with a
   `sha384` digest the browser checks, the lazy ones included. DOMPurify is
   pinned at 3.5.1, past GHSA-hrxw-jjj6-2g2j, which did not reach okf: the page
-  never sets the `SAFE_FOR_TEMPLATES` option it needs.
+  never sets the `SAFE_FOR_TEMPLATES` option it needs. Each digest is taken
+  from the file the package publishes on npm, so the dagre and cola layouts
+  load those files instead of a minified copy jsDelivr generates on request,
+  which no digest can hold. The pins are kept where `npm audit` and Dependabot
+  see them, so a fix like that one is proposed rather than missed.
 - **`okf server` and `okf render` send a Content-Security-Policy.** The server
   sends it as a header on every HTML response, the hub's included, and a baked
   page carries it in a `<meta>`. It keeps `fetch` and XHR on the origin and

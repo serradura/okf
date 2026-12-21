@@ -1,12 +1,14 @@
 /* ── layout: 5 built-ins + extension layouts loaded lazily on first use ── */
 export const layoutSel=document.getElementById('layout');
 const LAYOUT_EXT={
- fcose:{srcs:[['https://cdn.jsdelivr.net/npm/layout-base@2.0.1/layout-base.js','sha384-5E2lB9AIGE6LRCnOOSTnZRlYZFZ01iMeN2fw97Z1r4Z/kXALxKw2AC+ZzQqoeDsG'],['https://cdn.jsdelivr.net/npm/cose-base@2.2.0/cose-base.js','sha384-RswRBkrMsPUYpJLbZ1CVA08zbNzAkykE2oGJTujBwfjWNdfxv2WVjLJNqv1LhAOp'],['https://cdn.jsdelivr.net/npm/cytoscape-fcose@2.2.0/cytoscape-fcose.js','sha384-uk5Wbjq1+KqUdHO30w7N7GrEGdzBhaJeW9o/ANF6v9+yx3M/cBmoX51C000JNCUf']],reg:'cytoscapeFcose'},
- dagre:{srcs:[['https://cdn.jsdelivr.net/npm/dagre@0.8.5/dist/dagre.min.js','sha384-2IH3T69EIKYC4c+RXZifZRvaH5SRUdacJW7j6HtE5rQbvLhKKdawxq6vpIzJ7j9M'],['https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.min.js','sha384-EHCdyFVbhtbpgI+4x7ETlZUvJwOkxJublmhTpH114NSk3fqfiUgcLl6pQm8JQwg9']],reg:'cytoscapeDagre'},
- cola:{srcs:[['https://cdn.jsdelivr.net/npm/webcola@3.4.0/WebCola/cola.min.js','sha384-o4yPeUKY7q5q4fuMcFuJWSBJPJgSHtssnfVZvjNRGOEuBwT8zxXnzyGJcy5Ojpeo'],['https://cdn.jsdelivr.net/npm/cytoscape-cola@2.5.1/cytoscape-cola.min.js','sha384-pRiqU+iC8PbMgkJqurjAuor4RP4wCpp80OFOW+3uM9gM9TiyH4I2nWWnHpii03dX']],reg:'cytoscapeCola'}
+ fcose:{srcs:[['okf-cdn:layout-base/layout-base.js','okf-sri'],['okf-cdn:cose-base/cose-base.js','okf-sri'],['okf-cdn:cytoscape-fcose/cytoscape-fcose.js','okf-sri']],reg:'cytoscapeFcose'},
+ dagre:{srcs:[['okf-cdn:dagre/dist/dagre.min.js','okf-sri'],['okf-cdn:cytoscape-dagre/cytoscape-dagre.js','okf-sri']],reg:'cytoscapeDagre'},
+ cola:{srcs:[['okf-cdn:webcola/WebCola/cola.min.js','okf-sri'],['okf-cdn:cytoscape-cola/cytoscape-cola.js','okf-sri']],reg:'cytoscapeCola'}
 };
 const loadedExt={};
-/* Lazy-load a pinned CDN script and verify its SRI digest before execution. */
+/* Lazy-load a pinned CDN script and verify its SRI digest before execution.
+   Each caller names the package's file; the build (web/cdn.rb) writes the URL
+   at the version web/package.json pins, and the digest of that file. */
 export function loadScript(src,integrity){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(integrity){s.integrity=integrity;s.crossOrigin='anonymous';}s.onload=res;s.onerror=()=>rej(new Error(src));document.head.appendChild(s);});}
 async function ensureLayout(name){const ext=LAYOUT_EXT[name];if(!ext||loadedExt[name])return true;
  try{for(const [src,integrity] of ext.srcs)await loadScript(src,integrity);cytoscape.use(window[ext.reg]);loadedExt[name]=true;return true;}
