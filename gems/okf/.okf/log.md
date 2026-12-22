@@ -1,5 +1,12 @@
 # Update Log
 
+## 2026-12-22
+
+* **Change**: `web/package.json` overrides Mermaid's KaTeX to 0.18.2, for
+  GHSA-238p-pmpm-9mq7. Only the lockfile moves: the page still loads the KaTeX
+  0.16.47 inside `mermaid.min.js`, until a Mermaid upgrade
+  ([trust boundary](design/server-trust-boundary.md)).
+
 ## 2026-12-19
 
 * **Addition**: an optional pre-commit hook, `web/hooks/pre-commit`, turned on per

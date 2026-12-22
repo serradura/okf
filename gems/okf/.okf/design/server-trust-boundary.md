@@ -188,7 +188,11 @@ checks, so only the browser suite does. And a library a script carries inside
 its own file, as Mermaid's carries a DOMPurify, is a copy no pin and no audit
 reaches. The lockfile does list the packages Mermaid is built from, so an alert
 can name one, but a fix that moves only the lockfile changes nothing the page
-loads: the fix arrives in a Mermaid release.
+loads: the fix arrives in a Mermaid release. KaTeX is the
+standing case: `overrides` in `web/package.json` holds it at 0.18.2 for
+GHSA-238p-pmpm-9mq7, so the alert and `npm audit` are quiet, while the pinned
+Mermaid 11.17.2 still carries KaTeX 0.16.47. Mermaid takes a fixed KaTeX from
+12.2.0 on, and the override goes when that upgrade lands.
 <!-- rule:okf-pin-cdn-scripts -->
 
 **A Content-Security-Policy narrows where the page reaches.** `okf server` sends
