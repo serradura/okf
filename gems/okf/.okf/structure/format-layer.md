@@ -55,5 +55,9 @@ external URL from being read as a relative path.
 What is built on top of these is [the-model](/structure/the-model.md).
 
 `Links.resolve` is the one that turns a raw target into a bundle-relative path,
-and it is why a link split across a newline produces no edge — the extractor
-reads a line at a time.
+with inline destinations in angle brackets allowed to contain spaces.
+Markdown resolution removes the fragment before decoding percent escapes once.
+`Links.resolve_path` keeps percent escapes literal for file paths in resource fields.
+An encoded hash belongs to the filename and a literal plus stays a plus.
+A link split across a newline produces no edge because the extractor reads
+a line at a time.

@@ -19,6 +19,39 @@ module ByDir
       assert_equal 0, status
     end
 
+    test "graph follows percent-encoded and angle-bracketed paths with spaces" do
+      dir = scratch_bundle("spaces")
+      File.open(File.join(dir, "note.md"), "a") do |file|
+        file.puts '[one](A%20b+%231.md#intro) [two](<Two words.md> "title")'
+      end
+      [ "A b+#1", "Two words" ].each do |name|
+        File.write(File.join(dir, "#{name}.md"), "---\ntype: Note\ntitle: #{name}\n---\n\nExample.\n")
+      end
+
+      edges = json(okf("graph", dir, "--json")).fetch("edges")
+      assert_equal [ "A b+#1", "Two words" ], edges.map { |edge| edge.fetch("target") }.sort
+    end
+
+    test "a source path and a Markdown link can name different files with the same spelling" do
+      dir = scratch_bundle("literal")
+      File.write(File.join(dir, "note.md"), <<~MD)
+        ---
+        type: Note
+        title: Note
+        sources:
+          - resource: A%20b.md
+        ---
+
+        [one](A%20b.md)
+      MD
+      [ "A%20b", "A b" ].each do |name|
+        File.write(File.join(dir, "#{name}.md"), "---\ntype: Note\ntitle: #{name}\n---\n\nExample.\n")
+      end
+
+      edges = json(okf("graph", dir, "--json")).fetch("edges")
+      assert_equal [ "A b", "A%20b" ], edges.map { |edge| edge.fetch("target") }.sort
+    end
+
     test "is best-effort — malformed files are skipped (stderr) not fatal (issue #2)" do
       status = nil
       assert_output(/3 concepts, 0 links/, /skipped 2 unusable file\(s\)/) do

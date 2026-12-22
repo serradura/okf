@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "uri"
+
 module OKF
   module Markdown
     # Markdown cross-link extraction and resolution — the single source of truth for
@@ -14,10 +16,9 @@ module OKF
       # blanked before scanning — the inline analogue of FENCE.
       CODE_SPAN = /(`+).*?\1/.freeze
       # Inline link [text](target) or [text](target "title"); (?<!!) skips images.
-      # group 1 = the link text, group 2 = the target: extract() wants only the
-      # target, Citations.entries carries the text into a source's `title` —
-      # one grammar, one regex.
-      INLINE_LINK = /(?<!!)\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/.freeze
+      # Group 1 is the label. The destination is either bracketed (group 2,
+      # spaces allowed) or bare (group 3). Citations uses the same captures.
+      INLINE_LINK = /(?<!!)\[([^\]]*)\]\((?:<([^<>\r\n]+)>|([^)<>\s]+))(?:\s+"[^"]*")?\)/.freeze
       # Reference-style use: full [text][label] or collapsed [label][]; (?<!!) skips
       # images. group 1 = text/label, group 2 = the explicit label (empty if collapsed).
       REFERENCE_LINK = /(?<!!)\[([^\]]*)\]\[([^\]]*)\]/.freeze
@@ -54,7 +55,7 @@ module OKF
         definitions = reference_definitions(text)
         found = []
         each_prose_line(text) do |line|
-          line.scan(INLINE_LINK) { |_text, target| found << target }
+          line.scan(INLINE_LINK) { |_text, bracketed, bare| found << (bracketed || bare) }
           line.scan(REFERENCE_LINK).each do |label, explicit|
             key = (explicit.empty? ? label : explicit).strip.downcase
             target = definitions[key]
@@ -126,20 +127,24 @@ module OKF
       #
       # @param from   [String] bundle-relative path of the source file, e.g. "features/x.md"
       # @param bundle [String] path to the bundle root
-      def resolve(raw, from:, bundle:)
+      def resolve(raw, from:, bundle:, markdown: true)
+        # Split before decoding so %23 remains part of the filename.
+        # A path is not form data: a literal + stays a plus.
         target = raw.to_s.split("#", 2).first.to_s
-        return nil unless target.end_with?(".md")
+        target = URI::DEFAULT_PARSER.unescape(target) if markdown
+        return nil unless target.valid_encoding? && target.end_with?(".md")
+        return nil if target.include?("\0")
 
-        resolve_path(raw, from: from, bundle: bundle)
+        bundle_path(target, from: from, bundle: bundle)
       end
 
-      # The path arithmetic under #resolve without its +.md+ gate — the resolver
-      # for §6.2's path-valued frontmatter fields (resource, sources[].resource,
-      # computation, executor.resource, attester.resource), which accept any
-      # file. Body cross-links stay .md-only through #resolve; keeping the gate
-      # there and not here is what stops the two rules from trading places.
+      # §6.2 resource fields are file paths, not Markdown destinations.
+      # Keep literal percent escapes and accept any file extension.
       def resolve_path(raw, from:, bundle:)
-        target = raw.to_s.split("#", 2).first.to_s
+        bundle_path(raw.to_s.split("#", 2).first.to_s, from: from, bundle: bundle)
+      end
+
+      def bundle_path(target, from:, bundle:)
         return nil if target.empty? || target.end_with?("/")
         return nil if target.match?(SCHEME) || target.match?(MAILTO)
         return target.sub(%r{\A/+}, "") if target.start_with?("/")
@@ -153,6 +158,7 @@ module OKF
           target
         end
       end
+      private_class_method :bundle_path
     end
   end
 end

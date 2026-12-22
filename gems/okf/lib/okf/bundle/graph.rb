@@ -61,10 +61,11 @@ module OKF
       def self.edges_for(concepts, id_by_path, root)
         seen = Set.new
         concepts.each_with_object([]) do |concept, edges|
-          targets = Markdown::Links.extract(concept.body) +
-                    concept.sources.map { |source| source["resource"] }.compact
-          targets.each do |raw|
-            resolved = Markdown::Links.resolve(raw, from: concept.path, bundle: root)
+          # Legacy citations are already among the body links.
+          targets = Markdown::Links.extract(concept.body).map { |raw| [ raw, true ] }
+          concept.native_sources.each { |source| targets << [ source["resource"], false ] }
+          targets.each do |raw, markdown|
+            resolved = Markdown::Links.resolve(raw, from: concept.path, bundle: root, markdown: markdown)
             next if resolved.nil?
 
             target_id = id_by_path[resolved]

@@ -336,15 +336,15 @@ module OKF
       # not only through the fallback: on a half-migrated concept the native
       # entries win #sources, but §13.1 keeps the section readable, and its
       # broken target was a warn before migration started — adopting `sources:`
-      # must not downgrade that gate to the info-level backlog checks. When the
-      # fallback did fire, the lifted entries and the section are the same
-      # values, deduplicated below.
+      # must not downgrade that gate to the info-level backlog checks. Deduplicate after
+      # resolution: the same spelling can point to two different files.
       def check_broken_source
         @concepts.each do |concept|
-          resources = concept.sources.map { |source| source["resource"].to_s }
-          resources += concept.citation_entries.map { |entry| entry[:target].to_s } if concept.legacy_citations?
-          resources.uniq.each do |raw|
-            target = Markdown::Links.resolve(raw, from: concept.path, bundle: @bundle.root)
+          resources = concept.native_sources.map { |source| [ source["resource"].to_s, false ] }
+          concept.citation_entries.each { |entry| resources << [ entry[:target].to_s, true ] } if concept.legacy_citations?
+          resources.map do |raw, markdown|
+            [ raw, Markdown::Links.resolve(raw, from: concept.path, bundle: @bundle.root, markdown: markdown) ]
+          end.uniq.each do |raw, target|
             next if target.nil? || @existing.include?(target)
 
             add(:broken_source, "#{concept.id}.md",
@@ -492,7 +492,7 @@ module OKF
           next unless concept.attested_computation?
 
           attestation_refs(concept).each do |field, raw|
-            target = Markdown::Links.resolve(raw.to_s, from: concept.path, bundle: @bundle.root)
+            target = Markdown::Links.resolve(raw.to_s, from: concept.path, bundle: @bundle.root, markdown: false)
             next if target.nil? || @existing.include?(target)
 
             add(:broken_attestation_ref, "#{concept.id}.md",

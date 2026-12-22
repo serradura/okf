@@ -133,6 +133,14 @@ class OKF::Markdown::LinksTest < OKF::TestCase
     end
   end
 
+  test "a literal resource path keeps percent escapes that a Markdown link decodes" do
+    args = { from: "note.md", bundle: "/bundle" }
+    raw = "references/Report%20draft.md"
+
+    assert_equal raw, OKF::Markdown::Links.resolve_path(raw, **args)
+    assert_equal "references/Report draft.md", OKF::Markdown::Links.resolve(raw, **args)
+  end
+
   test "resolve_path accepts any extension where resolve keeps the .md gate" do
     args = { from: "metrics/revenue.md", bundle: "/bundle" }
 

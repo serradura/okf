@@ -70,7 +70,8 @@ module OKF
           # and a migration lifting sources off this output writes the list
           # permanently. Reference items resolve in place, text kept.
           items = []
-          line.scan(Links::INLINE_LINK) do |label, target|
+          line.scan(Links::INLINE_LINK) do |label, bracketed, bare|
+            target = bracketed || bare
             items << [ Regexp.last_match.begin(0), { text: label.to_s.strip, target: target } ]
           end
           line.scan(Links::REFERENCE_LINK) do |label, explicit|
